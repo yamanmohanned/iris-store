@@ -15,7 +15,10 @@ src="$(cd "${1:?usage: deploy.sh <extracted-release-dir>}" && pwd)"
 
 releases=/opt/iris/releases
 version="$(head -n 1 "$src/VERSION" 2>/dev/null | tr -cd 'A-Za-z0-9._-' || true)"
-[ -f "$src/compose.yaml" ] && [ -f "$src/Dockerfile" ] && [ -d "$src/site" ] || { echo "iris: $src is not a release bundle" >&2; exit 1; }
+if [ ! -f "$src/compose.yaml" ] || [ ! -f "$src/Dockerfile" ] || [ ! -d "$src/site" ]; then
+  echo "iris: $src is not a release bundle" >&2
+  exit 1
+fi
 
 # 1) الإصدار في مكانه النهائي (الإرجاع يعيد تشغيل مجلد موجود هناك أصلاً)
 case "$src" in
