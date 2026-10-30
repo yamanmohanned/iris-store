@@ -27,7 +27,8 @@ services:
       IRIS_ADMIN_USER: ${IRIS_ADMIN_USER:-owner}
       IRIS_ADMIN_PASSWORD_FILE: /run/secrets/iris_admin_password
       IRIS_ADMIN_NAME: ${IRIS_ADMIN_NAME:-}
-      IRIS_SITE_URL: https://${IRIS_DOMAIN:?IRIS_DOMAIN is required}
+      # فارغ في نسخة التجربة (Stage=staging): الخادم يمنع الفهرسة كلها؛ في الإنتاج https://النطاق (host/deploy.sh)
+      IRIS_SITE_URL: ${IRIS_SITE_URL:-}
       IRIS_NOTIFY_EMAIL: ${IRIS_NOTIFY_EMAIL:-}
     secrets:
       - iris_admin_password

@@ -47,10 +47,15 @@ chown 33:33 /opt/iris/secrets/admin_password.new
 chmod 400 /opt/iris/secrets/admin_password.new
 mv -f /opt/iris/secrets/admin_password.new /opt/iris/secrets/admin_password
 
+# نسخة التجربة لا تُفهرس أبداً: بلا site_url يرد الخادم noindex على كل صفحة وrobots.txt يمنع كل شيء
+site_url=""
+[ "${IRIS_STAGE:-production}" = "production" ] && site_url="https://$IRIS_DOMAIN"
+
 cat > /opt/iris/iris.env <<EOF
 AWS_REGION=$AWS_REGION
 IRIS_LOG_GROUP=$IRIS_LOG_GROUP
 IRIS_DOMAIN=$IRIS_DOMAIN
+IRIS_SITE_URL=$site_url
 IRIS_ADMIN_USER=${IRIS_ADMIN_USER:-owner}
 IRIS_NOTIFY_EMAIL=${IRIS_NOTIFY_EMAIL:-}
 IRIS_STORAGE=$IRIS_STORAGE

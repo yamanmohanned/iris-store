@@ -8,14 +8,21 @@ Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:
       - Label: { default: Shop }
-        Parameters: [DomainName, AdminUsername, AdminPasswordParameterName, AlarmEmail]
+        Parameters: [Stage, DomainName, AdminUsername, AdminPasswordParameterName, AlarmEmail]
       - Label: { default: Server }
         Parameters: [AmiId, Architecture, InstanceType, DataVolumeSizeGiB, SnapshotRetentionDays]
 
 Parameters:
+  Stage:
+    Type: String
+    Default: production
+    AllowedValues: [production, staging]
+    Description: >-
+      staging = a test copy that search engines must never index (every page noindex, robots.txt disallows all,
+      no canonical domain). Use staging for any stack that is not the live shop.
   DomainName:
     Type: String
-    Description: The shop's domain without https:// and without www (for example irisstore.com). Point its A record (and www) at the ElasticIp output.
+    Description: The shop's domain without https:// and without www (for example irisstore.com, or staging.irisstore.com for Stage=staging). Point its A record (and www) at the ElasticIp output.
     AllowedPattern: '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
     ConstraintDescription: lower-case domain name such as irisstore.com
   AdminUsername:
@@ -301,6 +308,24 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlarmTopic]
 
+  # The server's own HTTPS probe (host/healthcheck.sh, every 5 minutes) failed twice in a row: the shop is down
+  # for customers even though the instance runs. A stopped instance is covered by the status-check alarms below.
+  SiteDownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Iris store - the shop does not answer over HTTPS (certificate, Caddy, Apache/PHP or data disk)
+      Namespace: IrisStore
+      MetricName: SiteHealthy
+      Dimensions: [{ Name: Stack, Value: !Ref AWS::StackName }]
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
   DataDiskAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
@@ -498,6 +523,7 @@ Resources:
               cat > /etc/iris/stack.env <<'EOF'
               AWS_REGION=${AWS::Region}
               IRIS_STACK=${AWS::StackName}
+              IRIS_STAGE=${Stage}
               IRIS_BUCKET=${ReleaseBucket}
               IRIS_LOG_GROUP=${LogGroup}
               IRIS_DOMAIN=${DomainName}
@@ -555,8 +581,27 @@ Resources:
               [Install]
               WantedBy=timers.target
               EOF
+
+              # 6b) HTTPS health probe every 5 minutes (metric SiteHealthy, alarm SiteDownAlarm)
+              cat > /etc/systemd/system/iris-health.service <<'EOF'
+              [Unit]
+              Description=Iris store HTTPS health probe
+              ConditionPathExists=/opt/iris/current/host/healthcheck.sh
+              [Service]
+              Type=oneshot
+              ExecStart=/bin/bash /opt/iris/current/host/healthcheck.sh
+              EOF
+              cat > /etc/systemd/system/iris-health.timer <<'EOF'
+              [Unit]
+              Description=Iris store health probe every 5 minutes
+              [Timer]
+              OnBootSec=5min
+              OnUnitActiveSec=5min
+              [Install]
+              WantedBy=timers.target
+              EOF
               systemctl daemon-reload
-              systemctl enable --now iris-backup.timer iris-reboot-if-needed.timer
+              systemctl enable --now iris-backup.timer iris-reboot-if-needed.timer iris-health.timer
 
               # 7) A release already in the bucket (rebuilt server) goes live straight away
               if aws s3api head-object --region "${AWS::Region}" --bucket "${ReleaseBucket}" --key releases/latest.tar.gz >/dev/null 2>&1; then

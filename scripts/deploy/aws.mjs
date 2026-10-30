@@ -58,7 +58,8 @@ try {
 fs.writeFileSync(path.join(out, 'VERSION'), `${version}\n${new Date().toISOString()}\n`);
 
 // 4) أسطر LF (الحاوية والخادم لينكس؛ CRLF في entrypoint.sh يمنع تشغيله)
-const TEXT = /(^|\.)(sh|ya?ml|conf|ini|php|html|json|txt|xml|webmanifest|htaccess|js|mjs|css|svg|map)$|^(Dockerfile|Caddyfile|VERSION|\.htaccess)$/i;
+const TEXT =
+  /(^|\.)(sh|ya?ml|conf|ini|php|html|json|txt|xml|webmanifest|htaccess|js|mjs|css|svg|map)$|^(Dockerfile|Caddyfile|VERSION|\.htaccess)$/i;
 (function lf(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -69,7 +70,7 @@ const TEXT = /(^|\.)(sh|ya?ml|conf|ini|php|html|json|txt|xml|webmanifest|htacces
     }
   }
 })(out);
-for (const sh of ['entrypoint.sh', 'host/deploy.sh', 'host/backup.sh']) fs.chmodSync(path.join(out, sh), 0o755);
+for (const sh of ['entrypoint.sh', 'host/deploy.sh', 'host/backup.sh', 'host/healthcheck.sh']) fs.chmodSync(path.join(out, sh), 0o755);
 
 // 5) ملف مضغوط واحد (tar.gz) + بصمته
 const tgz = path.join(root, 'release', 'iris-store-aws.tar.gz');
