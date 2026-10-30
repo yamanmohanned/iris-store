@@ -27,7 +27,10 @@ Shared hosting ([`DEPLOYMENT-RUNBOOK.md`](DEPLOYMENT-RUNBOOK.md)) remains a vali
 | Secrets | No password in the bundle, the image, CloudFormation or user data. The first owner password is an SSM SecureString, written on the server to a `0400` file owned by `www-data` and mounted as a Docker secret (not an environment variable, so not visible in `docker inspect`). After the owner changes it in the admin panel it is stored hashed on the data volume. |
 | IAM | The instance role can only: read `releases/*`, write `backups/*`, read the one password parameter, write to its log group, put the `IrisStore` disk metric, and use Session Manager. |
 | Backups | Daily EBS snapshots of the data volume (DLM); daily `data/` archive to S3 taken under the same lock PHP uses for writes; the data volume and the bucket survive stack deletion (`Snapshot` / `Retain`). |
-| Monitoring | Alarms (SNS e-mail): ≥ 20 server errors in 5 min; ≥ 30 failed/blocked admin logins in 5 min; data disk ≥ 80 %; failed status checks. |
+| Monitoring | Alarms (SNS e-mail): the server's own HTTPS probe fails twice in a row (every 5 min: certificate, Caddy, Apache/PHP, writable data disk), with an e-mail when it recovers; ≥ 20 server errors in 5 min; ≥ 30 failed/blocked admin logins in 5 min; data disk ≥ 80 %; failed EC2 status checks (automatic recovery or reboot). |
+| Staging | `Stage=staging` stacks are never indexable: no canonical domain, every page `noindex`, robots.txt disallows everything. |
+
+There is no database server: the shop stores JSON files on the data volume (see the README), so there are no database credentials, network rules or migrations to manage.
 
 Rough monthly cost (check the AWS Pricing Calculator for your region): t4g.small ≈ USD 12–15, two 20 GB gp3 volumes ≈ 3–4, public IPv4 ≈ 3.6, snapshots, S3 and CloudWatch ≈ 1–3. **About USD 20–25 a month.** `t4g.micro` halves the instance cost and is enough for a small shop; it can be changed later with a stop/start.
 
@@ -70,6 +73,7 @@ Create the stack (or upload the template in the CloudFormation console with the 
 aws cloudformation deploy --region eu-central-1 --stack-name iris-store --template-file deploy/aws/cloudformation.yaml --capabilities CAPABILITY_IAM --parameter-overrides DomainName=example.com AdminUsername=CHOOSE-A-NAME AmiId=ami-XXXXXXXX AlarmEmail=owner@example.com
 ```
 
+- `Stage`: `production` for the live shop only. Any other stack (a staging or test copy) must use `Stage=staging` with its own domain, for example `--stack-name iris-staging … Stage=staging DomainName=staging.example.com`; search engines are then told not to index it.
 - `AdminUsername`: pick something other than `owner`. The account lock (20 wrong passwords in 15 minutes) can be triggered by anyone who knows the name; a non-obvious name prevents that.
 - `Architecture` defaults to `arm64` with `InstanceType` `t4g.small`. For `t3.*` use `Architecture=amd64` and the `…-x86_64` image.
 - The stack waits until the server has installed everything and mounted the data volume (about 5–10 minutes). If it fails, read `/var/log/iris-bootstrap.log` through Session Manager before deleting the stack.
@@ -134,7 +138,9 @@ node scripts/qa/sweep-routes.mjs https://example.com
 node scripts/qa/vendor-scan-check.mjs https://example.com
 ```
 
-Then sign in at `https://example.com/admin/login` with `AdminUsername` and the Parameter Store password, **change the password immediately** (Settings → Account), and confirm the admin home shows no red PHP notice. The active scans (`security-scan --owner`, `api-contract`, `flow-*`) create data and reset the store: run them only on a separate staging stack (`--stack-name iris-staging` with a staging subdomain), never on the live shop.
+Then sign in at `https://example.com/admin/login` with `AdminUsername` and the Parameter Store password, **change the password immediately** (Settings → Account), and confirm the admin home shows no red PHP notice. The active scans (`security-scan --owner`, `api-contract`, `flow-*`) create data and reset the store: run them only on a separate `Stage=staging` stack, never on the live shop. On a staging stack, `node scripts/qa/seo-check.mjs https://staging.example.com` (no second argument) must pass: it checks that nothing is indexable.
+
+Before every release the same suites run offline against the exact bundle: `npm run package:aws` then `node scripts/qa/aws-stack.mjs` (Docker required; CI does this on every pull request). That covers the containers, Caddy, PHP and the shop, not the AWS resources themselves.
 
 ## 7. Day-to-day operations
 
@@ -149,6 +155,7 @@ Then sign in at `https://example.com/admin/login` with `AdminUsername` and the P
 | Restore today's data | Shell: `aws s3 ls s3://BUCKET/backups/` → `aws s3 cp s3://BUCKET/backups/…-data.tar.gz /tmp/d.tgz` → `cd /opt/iris/current && docker compose --project-name iris --env-file /opt/iris/iris.env -f compose.yaml -f compose.aws.yaml stop app` → `tar -xzf /tmp/d.tgz -C /srv/iris` → `… start app`. |
 | Restore photos or everything | EC2 → Snapshots (tag `iris-backup`) → Create volume in the instance's AZ → attach as `/dev/sdg` → `mount /dev/sdg /mnt` → copy what is needed from `/mnt` into `/srv/iris` → unmount, detach, delete the temporary volume. |
 | Instagram token | Unchanged from shared hosting (admin → Settings → Instagram); stored on the data volume. |
+| "Site down" alarm | Shell: `sudo systemctl status iris-health` and `journalctl -u iris-health -n 20` show the last probe's error; `cd /opt/iris/current && sudo docker compose --project-name iris --env-file /opt/iris/iris.env -f compose.yaml -f compose.aws.yaml ps` shows the containers; restart with `… up -d`. A certificate problem appears in the `caddy` log stream. |
 
 ## 8. Keeping it secure after launch
 

@@ -69,6 +69,8 @@ The full pre-launch suite runs against a packaged copy served by PHP (local) or 
 
 | Script | What it proves | Safe on the live shop? |
 | --- | --- | --- |
+| `npm test` | Unit tests for the security and business rules + the API contract on the TypeScript core (no server needed) | Yes (offline) |
+| `npm run package:aws` then `node scripts/qa/aws-stack.mjs` | Every suite below against the AWS containers (Caddy + PHP 8.4) started locally with Docker; same as CI | Yes (local only) |
 | `node scripts/qa/api-contract.mjs <base> owner <password>` | Whole API contract: auth, permissions, orders, uploads, reset | **No** (resets the store) |
 | `node scripts/qa/flow-purchase.mjs <base>` | Customer buys on desktop and mobile | **No** (places orders) |
 | `node scripts/qa/flow-owner-store.mjs <base> <password>` | Owner adds category/product, customer orders, owner confirms | **No** |

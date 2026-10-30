@@ -58,6 +58,14 @@ Severity: **High** blocks launch, **Medium** fix before launch, **Low** document
 | F-25 | Info | `security-scan.mjs` crashed against a TLS front that rejects unknown hostnames (Caddy, CloudFront) and assumed HTTP on port 80. | Fixed: forged-Host test keeps the real SNI and counts a refused connection as a pass; `--http-port`; the browser part accepts a private test CA when `NODE_EXTRA_CA_CERTS` is set. |
 | F-26 | Info | The dev server's default password `owner12345` would now be rejected by F-21. | Changed to a compliant development default; QA scripts updated. |
 | F-27 | — | F-13 (PHP2Shell) on AWS. | **Closed for the AWS deployment**: the image pins PHP 8.4.27 by digest and the build fails on an older engine. Still applies to shared hosting. |
+| F-28 | Medium | `/collections/all` («كل المنتجات») and `/collections/offers` («العروض») — linked from the main menu, the home page and every «عرض الكل» button — show products in the app but were served as **HTTP 404 with a «page not found» title and `noindex`** by both the server and the browser metadata. | Fixed: one definition in `seoPages.json` used by `seo.php`, `seo.ts` and both collection pages; 200 with real titles, listed in the sitemap; «العروض» stays `noindex` and out of the sitemap while no product has a sale price. `seo-check` covers both (failed 10 checks before the fix). |
+| F-29 | Medium | On Apache (shared hosting) the JavaScript bundles were sent **uncompressed** (~320 KB main bundle): Apache serves `.js` as `text/javascript`, which the `.htaccess` compression list did not include. | Fixed in `server/hosting/.htaccess`; `seo-check` asserts compressed JS and CSS. (AWS was unaffected: Caddy compresses.) |
+| F-30 | Medium | A staging stack on AWS would have been **indexable as production** (the domain was always written into `site_url`). | Fixed: CloudFormation `Stage` parameter; `staging` leaves `site_url` empty, so every page is `noindex` and robots.txt disallows all. The container suite checks both modes. |
+| F-31 | Low | AWS had no HTTP-level health alarm: a crashed container, an expired certificate or a full disk while the instance stays up went unnoticed. | Fixed: `host/healthcheck.sh` every 5 minutes over HTTPS on the server itself → `SiteHealthy` metric → `SiteDownAlarm` (e-mail on failure and recovery). |
+| F-32 | Low | Six mobile pages (search, checkout, order tracking, account, FAQ, categories) had no `<h1>`. | Fixed with the same visual title rendered as `h1` (search: a screen-reader heading). |
+| F-33 | Medium | No CI, no required checks, no Dependabot, no automated secret scanning or dependency audit on pull requests. | Added `.github/workflows/ci.yml` (actions pinned by commit SHA; gitleaks; `npm audit --audit-level=high`; types; unit, contract and browser suites; the full AWS container suite) and `.github/dependabot.yml`. Repository settings (branch protection, Dependabot alerts) are the owner's to switch on (section 7). |
+| F-34 | Info | gitleaks over every branch: 16 hits, all test-fixture passwords and a cron token in `tests/` of the unmerged `claude/nifty-turing-csz4ep` branch (a separate Next.js prototype). None in the shop's history. | Not merged anywhere. The repository is public: delete that branch if unused, or confirm those values were never used outside tests. |
+| F-35 | Info | `README.md` was stored as UTF-16, so git treated it as binary (no diffs, no review). | Converted to UTF-8 and extended (install, environment variables, data layout, troubleshooting). |
 
 ## 3. Residual risks (accepted, with mitigation)
 
@@ -79,6 +87,9 @@ Severity: **High** blocks launch, **Medium** fix before launch, **Low** document
 | R-14 | Order e-mails (`mail()`) do not work inside the AWS container (no mail server). | Orders always appear in the admin panel; SES relay documented as a follow-up. |
 | R-15 | Pinned images (PHP, Caddy, Compose) need a person to refresh them when advisories appear; the OS updates itself. | Monthly check listed in `AWS-DEPLOYMENT.md` §8; the admin PHP notice and `security-scan --owner` still flag an unfixed PHP. |
 | R-16 | On Netlify, parallel function instances keep separate counters, so rate limits there are approximate (F-19 is fully fixed on PHP and within one Node process). | Netlify is a preview only. |
+| R-17 | `main` has no branch protection and no required review; Dependabot alerts are off. Every change so far was written and verified by one author (Claude), with no independent second review of the auth, infrastructure and CI changes. | Owner: protect `main` (require the CI checks and one review), enable Dependabot alerts and security updates (section 7). |
+| R-18 | Customer accounts do not exist on the server (by design): «حسابي» shows only what is stored on that device; customers track orders by number + phone. There is no online payment or courier integration (cash on delivery). | Documented in the README; not a defect. |
+| R-19 | «العروض» is in the main menu but is empty until the owner sets an old price on a product (it says so and is not indexed). | Owner decision: add discounts or remove the menu item. |
 
 ## 4. PHP2Shell — CVE-2026-109618 and CVE-2026-109619
 
@@ -172,3 +183,31 @@ The AWS deployment exactly as it ships ([`AWS-DEPLOYMENT.md`](AWS-DEPLOYMENT.md)
 
 ### Not covered
 Nothing ran on a real AWS account: stack creation, Let's Encrypt issuance, the awslogs driver, DLM snapshots, alarms and `iris-deploy` over SSM are untested end to end. Run the launch checks in [`AWS-DEPLOYMENT.md`](AWS-DEPLOYMENT.md) §6 on a staging stack first. No load test was run.
+
+## 7. Release audit and pull-request integration (2026-10-30, second pass)
+
+Scope: everything in sections 1–6 again on the final tree, plus functional, accessibility, SEO and performance review, CI, and the merge of PRs #2 and #3. Findings F-28 to F-35 and risks R-17 to R-19 above come from this pass.
+
+### What was verified (final tree, all executed)
+
+| Area | Command | Result |
+| --- | --- | --- |
+| Dependencies | `npm ci` (lockfile) · `npm audit --audit-level=high` | installed from the lockfile · 0 vulnerabilities |
+| Types, icon font, dead CSS | `npm run check` | clean |
+| Unit tests (passwords, permissions, phone numbers, tracking redaction, image URLs, parallel rate limit, upload sniffing, CSP hash) | `node --test scripts/qa/unit.test.mjs` | **8 passed**; the rate-limit test fails (30 of 30 allowed) when the lock is removed |
+| API contract, TypeScript core | `node scripts/qa/api-contract.mjs` | **137 passed** |
+| AWS bundle, containers and every HTTP/browser suite | `npm run package:aws && node scripts/qa/aws-stack.mjs` | PHP lint all files · contract over HTTPS **111** · security scan **115** (`--local-ca`) · purchase flow (desktop + mobile) all · owner flow **26** · route sweep all clean · SEO production **175** · photo scanner **6** · SEO staging (never indexable) **155** — 0 failures |
+| Admin features (staff permissions, branding, Instagram import with the fake feed, reset) | `flow-admin-features.mjs` on the dev server | **28 passed**, 4 consecutive runs after removing a timing race in the test's wait (the assertion is unchanged) |
+| Accessibility heuristics, console and network errors, mobile overflow, broken internal links (one-off script, 18 desktop + 19 mobile pages) | Playwright | 0 issues; 24 internal links, 0 broken (2 broken before F-28); one external link (Instagram) |
+| Page weight, mobile, no throttling, home / product | Playwright | LCP ≈ 0.8 s; 610 / 803 KB transferred, JavaScript 141 / 152 KB (448 KB before F-29) |
+| Template, scripts, workflow | cfn-lint 1.59.0 · ShellCheck 0.11.0 (incl. the boot script rendered from the template) · actionlint 1.7.7 | clean |
+| Boot script OS steps on the real Amazon Linux 2023 image | `amazonlinux:2023` container | `releasever=latest` upgrade, packages `docker dnf-automatic dnf-plugins-core xfsprogs`, `automatic.conf` edits, `dnf needs-restarting` — all work; rollback picks the previous release and refuses on the oldest |
+| Secrets | gitleaks 8.30.1 (`--redact`) over the full history of every branch and over all changed files | shop history and changes clean; see F-34 for the unmerged prototype branch |
+
+Not verified: anything on a real AWS account (stack creation, certificates from Let's Encrypt, CloudWatch shipping, snapshots, alarms, SSM deploy), real-network performance from Iraq, and load. Customer accounts, online payment and courier integrations do not exist (R-18).
+
+### Owner actions on GitHub and AWS (not done for you)
+1. **Protect `main`**: Settings → Branches → add a rule for `main` requiring the CI checks `Checks, unit and contract tests, build` and `AWS container (Caddy + Apache/PHP) end to end`, and one approving review.
+2. **Enable Dependabot alerts and security updates**: Settings → Code security. `.github/dependabot.yml` adds weekly version updates once merged.
+3. **Delete or review `claude/nifty-turing-csz4ep`** (F-34) and the other stale `claude/*` branches if no longer needed.
+4. **AWS**: everything in [`AWS-DEPLOYMENT.md`](AWS-DEPLOYMENT.md) §2–§6, starting with a `Stage=staging` stack. No AWS resource was created during this work.
