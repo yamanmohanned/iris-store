@@ -137,7 +137,7 @@ export default function TrackOrderPage() {
   if (mobile) {
     return (
       <div className="flex min-h-screen flex-col">
-        <MobileTopBar title="تتبع طلبك" back="/" />
+        <MobileTopBar title="تتبع طلبك" back="/" heading />
         <main className="flex-1 px-gutter-mobile pb-32 pt-[calc(5rem+env(safe-area-inset-top,0px))]">{body}</main>
         <MobileTabBar active="account" />
       </div>

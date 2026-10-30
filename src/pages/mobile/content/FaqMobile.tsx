@@ -20,7 +20,7 @@ export default function FaqMobile() {
   const shown = active ? searched.filter((g) => g.id === active) : searched;
 
   return (
-    <MobilePage title="الأسئلة الشائعة" back="/contact" tab="contact">
+    <MobilePage title="الأسئلة الشائعة" back="/contact" tab="contact" heading>
       <p className="mb-4 font-body-sm text-body-sm leading-relaxed text-muted-rosewood">
         إجابات سريعة عن الطلب والتوصيل والدفع والاستبدال والمقاسات.
       </p>

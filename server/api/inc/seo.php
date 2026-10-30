@@ -61,6 +61,7 @@ function iris_seo_pages()
             'defaultDescription' => 'آيريس ستور — إكسسوارات',
             'defaultImage' => '/brand/og-image.jpg',
             'pages' => array(),
+            'collections' => array(),
             'noindexPrefixes' => array(),
             'noindexTitles' => array(),
         );
@@ -252,6 +253,17 @@ function iris_seo_meta($path, $catalog, $origin)
                 return $base;
             }
         }
+        // «كل المنتجات» و«العروض» (لا يحفظهما المالك؛ نفس src/lib/collections.ts). «العروض» بلا قطع مخفّضة لا تُفهرس.
+        $slug = $m[1];
+        if (isset($cfg['collections'][$slug]) && is_array($cfg['collections'][$slug])) {
+            $virtual = $cfg['collections'][$slug];
+            $items = iris_seo_virtual_items($slug, $products);
+            $base['title'] = $virtual['title'] . ' | ' . $site;
+            $base['description'] = $virtual['description'];
+            $base['noindex'] = !$items;
+            $base['noscript'] = '<h1>' . iris_seo_h($virtual['title']) . '</h1><p>' . iris_seo_h($virtual['description']) . '</p>' . iris_seo_product_links($items);
+            return $base;
+        }
     }
 
     if (preg_match('#^/products/([^/]+)$#', $path, $m)) {
@@ -323,6 +335,17 @@ function iris_seo_meta($path, $catalog, $origin)
     $base['noindex'] = true;
     $base['title'] = 'الصفحة غير موجودة | ' . $site;
     return $base;
+}
+
+/** منتجات «كل المنتجات» (all) أو «العروض» (offers: سعر قديم أعلى من الحالي) من المنتجات الظاهرة. */
+function iris_seo_virtual_items($slug, array $products)
+{
+    if ($slug !== 'offers') {
+        return $products;
+    }
+    return array_values(array_filter($products, function ($p) {
+        return isset($p['oldPrice']) && (int) $p['oldPrice'] > (int) $p['price'];
+    }));
 }
 
 function iris_seo_product_links(array $products)
@@ -445,6 +468,16 @@ function iris_seo_sitemap()
     foreach ($cats as $c) {
         $img = !empty($c['image']) ? '<image:image><image:loc>' . iris_seo_xml(iris_seo_abs($origin, $c['image'])) . '</image:loc></image:image>' : '';
         $urls[] = '<url><loc>' . iris_seo_xml($origin . '/collections/' . rawurlencode($c['slug'])) . '</loc>' . $lastmod . $img . '</url>';
+    }
+    // «كل المنتجات» و«العروض» حين فيهما قطع، ما لم يحمل قسم حقيقي المعرّف نفسه (عندها أُدرج أعلاه)
+    $catSlugs = array();
+    foreach ($cats as $c) {
+        $catSlugs[$c['slug']] = true;
+    }
+    foreach (array_keys($cfg['collections']) as $slug) {
+        if (!isset($catSlugs[$slug]) && iris_seo_virtual_items($slug, $products)) {
+            $urls[] = '<url><loc>' . iris_seo_xml($origin . '/collections/' . rawurlencode($slug)) . '</loc>' . $lastmod . '</url>';
+        }
     }
     foreach ($products as $p) {
         $img = '';

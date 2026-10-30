@@ -17,8 +17,11 @@ export function MobilePage({
   footer,
   children,
   className,
+  heading = false,
 }: {
   title?: string;
+  /** عنوان الشريط العلوي هو h1 الصفحة (حين لا يضع المحتوى h1 خاصاً به) */
+  heading?: boolean;
   back?: boolean | string;
   /** التبويب النشط في الشريط السفلي؛ false = بلا شريط (مثل صفحة المنتج وإتمام الطلب) */
   tab?: MobileTab | false;
@@ -30,7 +33,7 @@ export function MobilePage({
 }) {
   return (
     <div className="flex min-h-screen flex-col text-warm-ink">
-      <MobileTopBar title={title} back={back} end={end} />
+      <MobileTopBar title={title} back={back} end={end} heading={heading} />
       <main className={cn('flex-1 px-gutter-mobile', MOBILE_TOP_OFFSET, tab === false ? 'pb-10' : 'pb-32', className)}>
         <div className="pt-4">{children}</div>
       </main>

@@ -7,14 +7,10 @@ import { QuickAddSheet } from '@/components/mobile/QuickAddSheet';
 import { badgeLabels, useCatalog } from '@/data/catalog';
 import type { Product } from '@/data/types';
 import { cn } from '@/lib/cn';
+import { VIRTUAL_COLLECTIONS, virtualCollectionItems } from '@/lib/collections';
 import { formatNumber, piecesCount } from '@/lib/format';
 import NotFoundPage from '@/pages/store/system/NotFoundPage';
 import { useWishlist } from '@/state/wishlist';
-
-const SPECIAL: Record<string, { name: string; description: string }> = {
-  offers: { name: 'العروض', description: 'قطع مختارة بأسعار خاصة لفترة محدودة.' },
-  all: { name: 'كل المنتجات', description: 'كل قطع آيريس ستور.' },
-};
 
 /**
  * صفحة القسم على الهاتف (`/collections/:slug`) — على نمط المنيو المرجعي:
@@ -27,17 +23,14 @@ export default function MobileCategory() {
   const [quick, setQuick] = useState<Product | null>(null);
   const navigate = useNavigate();
 
-  const special = SPECIAL[slug];
+  // قسم حقيقي أولاً، ثم «كل المنتجات» و«العروض» (src/lib/collections.ts)
   const category = visibleCategories.find((c) => c.slug === slug);
-  if (!special && !category) return <NotFoundPage />;
+  const virtual = category ? undefined : VIRTUAL_COLLECTIONS[slug];
+  if (!category && !virtual) return <NotFoundPage />;
 
-  const items = special
-    ? slug === 'offers'
-      ? visibleProducts.filter((p) => p.oldPrice && p.oldPrice > p.price)
-      : visibleProducts
-    : visibleProducts.filter((p) => p.category === slug);
-  const name = category?.name ?? special.name;
-  const description = category?.description ?? special.description;
+  const items = category ? visibleProducts.filter((p) => p.category === slug) : virtualCollectionItems(slug, visibleProducts);
+  const name = category?.name ?? virtual!.title;
+  const description = category?.description ?? virtual!.description;
   const cover = category?.image || items[0]?.image;
 
   return (

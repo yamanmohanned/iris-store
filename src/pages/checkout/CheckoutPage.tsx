@@ -568,7 +568,7 @@ export default function CheckoutPage({ step }: { step: CheckoutStep }) {
   if (mobile) {
     return (
       <div className="flex flex-col bg-ivory-canvas text-warm-ink selection:bg-rose-mist selection:text-wine-night">
-        <MobileTopBar back onBack={goBack} title={STEP_TITLES[step]} end={false} />
+        <MobileTopBar back onBack={goBack} title={STEP_TITLES[step]} end={false} heading />
         <div className="fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top,0px))] z-40 bg-ivory-canvas/95 px-6 pb-3 pt-2 shadow-[0_6px_16px_-8px_rgba(42,3,13,0.12)] backdrop-blur-xl">
           <Stepper current={step} />
         </div>

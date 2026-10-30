@@ -33,8 +33,11 @@ export function MobileTopBar({
   threshold = 180,
   end,
   onBack,
+  heading = false,
 }: {
   title?: string;
+  /** العنوان هو عنوان الصفحة الرئيسي (h1) — للصفحات التي لا تضع h1 في محتواها */
+  heading?: boolean;
   /** زر رجوع؛ نص = المسار البديل إن لم يوجد سجل تصفح */
   back?: boolean | string;
   overlay?: boolean;
@@ -89,7 +92,11 @@ export function MobileTopBar({
           )}
         >
           {title ? (
-            <span className="truncate font-headline-sm text-[1.125rem] font-semibold leading-tight text-deep-oxblood">{title}</span>
+            heading ? (
+              <h1 className="truncate font-headline-sm text-[1.125rem] font-semibold leading-tight text-deep-oxblood">{title}</h1>
+            ) : (
+              <span className="truncate font-headline-sm text-[1.125rem] font-semibold leading-tight text-deep-oxblood">{title}</span>
+            )
           ) : (
             <>
               <BrandMark className="h-7 text-imperial-burgundy" />

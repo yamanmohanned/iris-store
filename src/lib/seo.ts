@@ -1,6 +1,7 @@
 import seoPages from '@/data/seoPages.json';
 import type { CatalogSnapshot } from '@/data/catalog';
 import type { Product } from '@/data/types';
+import { VIRTUAL_COLLECTIONS, virtualCollectionItems } from '@/lib/collections';
 import { contactLinks } from '@/lib/contact';
 
 /**
@@ -129,6 +130,12 @@ export function buildSeo(pathname: string, catalog: CatalogSnapshot, origin: str
         noindex: false,
       };
     }
+    const virtual = VIRTUAL_COLLECTIONS[slug];
+    if (virtual) {
+      // «العروض» بلا قطع مخفّضة صفحة فارغة: تبقى متاحة لكن لا تُفهرس (نفس iris_seo_meta)
+      const empty = virtualCollectionItems(slug, catalog.visibleProducts).length === 0;
+      return { ...base, title: `${virtual.title} | ${SITE}`, description: virtual.description, noindex: empty };
+    }
   }
 
   const product = /^\/products\/([^/]+)$/.exec(path);
@@ -200,12 +207,17 @@ function meta(attr: 'name' | 'property', key: string, content: string): void {
 
 /** النطاق الذي يعتمده الخادم (من canonical الذي كتبه) وإلا نطاق الصفحة الحالية. */
 export function siteOrigin(): string {
-  const canonical = head().querySelector<HTMLLinkElement>(`link[rel="canonical"][${MARK}]`);
-  if (canonical?.href) {
+  // canonical في الصفحات القابلة للفهرسة، وog:url الذي كتبه الخادم في صفحات noindex (كلاهما بالنطاق المعتمد site_url)
+  const candidates = [
+    head().querySelector<HTMLLinkElement>(`link[rel="canonical"][${MARK}]`)?.href,
+    head().querySelector<HTMLMetaElement>('meta[property="og:url"]')?.content,
+  ];
+  for (const url of candidates) {
+    if (!url) continue;
     try {
-      return new URL(canonical.href).origin;
+      return new URL(url).origin;
     } catch {
-      /* يُستعمل نطاق الصفحة */
+      /* التالي، ثم نطاق الصفحة */
     }
   }
   return window.location.origin;
