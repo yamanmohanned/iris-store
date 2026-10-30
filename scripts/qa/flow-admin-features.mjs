@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
-const [base, password = 'owner12345', shots] = process.argv.slice(2);
+const [base, password = 'Iris-Dev-2026', shots] = process.argv.slice(2);
 if (!base) {
   console.error('usage: node scripts/qa/flow-admin-features.mjs <base> [password] [shots-dir]');
   process.exit(2);

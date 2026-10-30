@@ -21,8 +21,10 @@ import { chromium } from 'playwright-core';
 const args = process.argv.slice(2);
 const base = (args.find((a) => /^https?:\/\//.test(a)) ?? '').replace(/\/+$/, '');
 const ownerArg = args.includes('--owner') ? args[args.indexOf('--owner') + 1] : '';
+// منفذ HTTP لفحص التحويل إلى HTTPS (80 على الخادم الحقيقي؛ غيره لنسخة محلية مثل حاويات deploy/aws)
+const httpPort = args.includes('--http-port') ? Number(args[args.indexOf('--http-port') + 1]) : 80;
 if (!base) {
-  console.error('usage: node scripts/qa/security-scan.mjs <baseUrl> [--owner user:password]');
+  console.error('usage: node scripts/qa/security-scan.mjs <baseUrl> [--owner user:password] [--http-port 80]');
   process.exit(2);
 }
 const [ownerUser, ...pw] = ownerArg ? ownerArg.split(':') : [];
@@ -48,7 +50,8 @@ function raw(method, path, { headers = {}, body = null, host = null } = {}) {
   const lib = u.protocol === 'https:' ? https : http;
   return new Promise((resolve, reject) => {
     const r = lib.request(
-      { host: u.hostname, port: u.port || (u.protocol === 'https:' ? 443 : 80), path, method, headers: { ...(host ? { Host: host } : {}), ...headers }, rejectUnauthorized: true },
+      // servername ثابت: Host مزوّر يُختبر داخل الاتصال الصحيح (كما يفعل المهاجم) لا كاسم TLS مختلف
+      { host: u.hostname, servername: u.hostname, port: u.port || (u.protocol === 'https:' ? 443 : 80), path, method, headers: { ...(host ? { Host: host } : {}), ...headers }, rejectUnauthorized: true },
       (res) => {
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
@@ -180,10 +183,11 @@ section('مسارات الصفحات العدائية (حقن، انعكاس، �
   check(!crlf.setCookie.some((c) => /pwn=1/.test(c)) && !('pwn' in crlf.headers), 'حقن CRLF في المسار لا يضيف ترويسات', 'عالٍ');
   const post = await raw('POST', '/products/x', { headers: { 'Content-Type': 'application/json' }, body: '{}' });
   check([403, 404, 405].includes(post.status), `POST على صفحة منتج لا يُقبل (${post.status})`, 'منخفض');
-  const evilHost = await get('/', { host: 'evil.example' });
+  // وسيط مثل Caddy قد يرفض الاتصال لاسم لا يخدمه: هذا أقوى من الرد، فيُحسب نجاحاً
+  const evilHost = await get('/', { host: 'evil.example' }).catch((e) => ({ status: 0, headers: {}, text: '', refused: e.code ?? e.message }));
   const leaksHost = /evil\.example/.test(evilHost.headers.location ?? '');
   const bodyHasEvil = /<link rel="canonical" href="[^"]*evil\.example/.test(evilHost.text);
-  check(!leaksHost && !bodyHasEvil, 'ترويسة Host مزوّرة لا تدخل canonical ولا Location', 'متوسط', `${evilHost.status} ${evilHost.headers.location ?? ''}`);
+  check(!leaksHost && !bodyHasEvil, `ترويسة Host مزوّرة لا تدخل canonical ولا Location${evilHost.refused ? ' (رُفض الاتصال)' : ''}`, 'متوسط', `${evilHost.status} ${evilHost.headers.location ?? ''}`);
   const big = await get('/products/' + 'a'.repeat(6000));
   check(big.status < 500, 'مسار طويل جداً لا يسبب خطأ خادم', 'منخفض', big.status);
   const sm = await get('/sitemap.xml');
@@ -208,7 +212,7 @@ if (isHttps) {
     check(['TLSv1.2', 'TLSv1.3'].includes(info.proto), `بروتوكول ${info.proto}`, 'متوسط');
   }
   const plain = await new Promise((resolve) => {
-    const r = http.request({ host: u.hostname, port: 80, path: '/', method: 'GET', timeout: 15000 }, (res) => {
+    const r = http.request({ host: u.hostname, port: httpPort, path: '/', method: 'GET', timeout: 15000 }, (res) => {
       res.resume();
       resolve({ status: res.statusCode, location: res.headers.location ?? '' });
     });
@@ -316,7 +320,8 @@ async function active() {
 
     const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const browser = await chromium.launch({ executablePath: chrome, headless: true });
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ar' });
+    // شهادة من جهة إصدار خاصة (Caddy المحلي في deploy/aws): Node يتحقق منها عبر NODE_EXTRA_CA_CERTS، وChrome لا يقرأ ذلك المتغير
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ar', ignoreHTTPSErrors: Boolean(process.env.NODE_EXTRA_CA_CERTS) });
     await ctx.addCookies([{ name: 'IRISADMIN', value: session.split('=')[1], url: base }]);
     const dialogs = [];
     const visit = async (path, label, shown = true) => {

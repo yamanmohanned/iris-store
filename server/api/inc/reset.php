@@ -34,19 +34,18 @@ function iris_blank_catalog()
 function route_system_reset()
 {
     iris_require_owner();
-    if (!iris_rate_limit('reset', 5, 15 * 60, false)) {
+    // المحاولة تُحسب قبل الفحص وتُمسح عند النجاح (طلبات متوازية لا تتجاوز الحد) — مثل route_login
+    if (!iris_rate_limit('reset', 5, 15 * 60)) {
         iris_fail('محاولات كثيرة. حاول بعد 15 دقيقة.', 429);
     }
     $body = iris_body();
     $mode = isset($body['mode']) && $body['mode'] === 'starter' ? 'starter' : 'empty';
     $confirm = trim(isset($body['confirm']) && is_string($body['confirm']) ? $body['confirm'] : '');
     if ($confirm !== IRIS_RESET_PHRASE) {
-        iris_rate_limit('reset', 5, 15 * 60, true);
         iris_fail('اكتب العبارة «' . IRIS_RESET_PHRASE . '» كما هي للتأكيد.');
     }
     $password = isset($body['password']) && is_string($body['password']) ? $body['password'] : '';
     if (!iris_password_matches($password)) {
-        iris_rate_limit('reset', 5, 15 * 60, true);
         usleep(400000);
         // 403 لا 401: الجلسة ما زالت صالحة، الخطأ في كلمة المرور المكتوبة فقط
         iris_fail('كلمة المرور غير صحيحة.', 403);

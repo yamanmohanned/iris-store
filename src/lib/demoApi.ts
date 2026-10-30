@@ -266,7 +266,9 @@ export async function demoApi(route: string, method: string, body: Json | undefi
         (o: Json) => o.id === Number(String(body?.id ?? '').replace(/\D/g, '')) && o.customer.phone === phone(body?.phone),
       );
       if (!order) fail('لم نجد طلباً بهذا الرقم وهذا الهاتف.', 404);
-      return { ok: true, order };
+      // مثل الخادم: التتبع لا يعيد الاسم ولا العنوان
+      const { customer: _c, delivery: _d, ...tracked } = order;
+      return { ok: true, order: tracked };
     }
     default:
       return fail('المسار غير موجود.', 404);

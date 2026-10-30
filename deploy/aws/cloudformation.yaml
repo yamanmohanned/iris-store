@@ -1,0 +1,615 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Iris store (آيريس ستور) on AWS: one EC2 instance running Caddy (HTTPS) and Apache + PHP 8.4 in Docker,
+  shop data on an encrypted EBS volume with daily snapshots, releases and data backups in a private S3 bucket,
+  logs and alarms in CloudWatch. No SSH: administration through AWS Systems Manager. See docs/AWS-DEPLOYMENT.md.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Shop }
+        Parameters: [DomainName, AdminUsername, AdminPasswordParameterName, AlarmEmail]
+      - Label: { default: Server }
+        Parameters: [AmiId, Architecture, InstanceType, DataVolumeSizeGiB, SnapshotRetentionDays]
+
+Parameters:
+  DomainName:
+    Type: String
+    Description: The shop's domain without https:// and without www (for example irisstore.com). Point its A record (and www) at the ElasticIp output.
+    AllowedPattern: '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
+    ConstraintDescription: lower-case domain name such as irisstore.com
+  AdminUsername:
+    Type: String
+    Default: owner
+    Description: Owner login name for /admin/login. A name other than "owner" makes guessing and lock-out attempts harder.
+    AllowedPattern: '^[a-z0-9._-]{3,32}$'
+  AdminPasswordParameterName:
+    Type: String
+    Default: /iris-store/admin-password
+    Description: SSM Parameter Store SecureString holding the owner's first password (create it before the stack, see docs). The owner changes it after the first login.
+    AllowedPattern: '^/[A-Za-z0-9/_.-]{1,500}$'
+  AlarmEmail:
+    Type: String
+    Default: ''
+    Description: E-mail for alarms (server down, errors, login attacks, disk full). Confirm the subscription e-mail AWS sends. Empty = no e-mail.
+    AllowedPattern: '^$|^[^@\s]+@[^@\s]+\.[^@\s]+$'
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Description: >-
+      Amazon Linux 2023 AMI for the Architecture below, fixed at creation so stack updates never replace the server
+      (aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 --query Parameter.Value --output text).
+  Architecture:
+    Type: String
+    Default: arm64
+    AllowedValues: [arm64, amd64]
+    Description: arm64 for t4g instance types (cheaper), amd64 for t3 (AMI name ...-x86_64). Must match the AMI.
+  InstanceType:
+    Type: String
+    Default: t4g.small
+    AllowedValues: [t4g.micro, t4g.small, t4g.medium, t3.micro, t3.small, t3.medium]
+  DataVolumeSizeGiB:
+    Type: Number
+    Default: 20
+    MinValue: 8
+    MaxValue: 1000
+    Description: Size of the encrypted data disk (orders, catalog, photos, videos, certificates). It can be enlarged later.
+  SnapshotRetentionDays:
+    Type: Number
+    Default: 14
+    MinValue: 3
+    MaxValue: 90
+    Description: Daily snapshots of the data disk to keep.
+
+Mappings:
+  # Docker Compose plugin (not packaged in Amazon Linux 2023): pinned release, verified by SHA-256 before use
+  ComposeBinary:
+    arm64:
+      Suffix: aarch64
+      Sha256: 42cfa75f51ad0ccf290bad37899e0038a8c10a0069e85233ecc1d53e3ff1347d
+    amd64:
+      Suffix: x86_64
+      Sha256: 47737f4236e6d3ccea7291995203f8f018058783b4c3a9469119811a0b5db8c0
+
+Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
+
+Resources:
+  # ───────────── Network: one public subnet, the instance reachable only on 80/443 ─────────────
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-vpc' }]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-igw' }]
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.42.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: false
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-public' }]
+
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-routes' }]
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  SubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref RouteTable
+
+  # S3 traffic (releases, backups) stays inside AWS; gateway endpoints are free
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      VpcEndpointType: Gateway
+      RouteTableIds: [!Ref RouteTable]
+
+  WebSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Iris store - HTTP and HTTPS only (no SSH; use Systems Manager Session Manager)
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP (redirect to HTTPS and certificate challenge) }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
+        - { IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTP/3 }
+      SecurityGroupEgress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: 'HTTPS out: OS and image updates, AWS APIs, Instagram, Lets Encrypt' }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP out for package mirrors }
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-web' }]
+
+  # ───────────── Storage: releases and data backups ─────────────
+  ReleaseBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+            BucketKeyEnabled: true
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-data-backups
+            Status: Enabled
+            Prefix: backups/
+            ExpirationInDays: 90
+          - Id: old-versions-and-uploads
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-releases' }]
+
+  ReleaseBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ReleaseBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt ReleaseBucket.Arn, !Sub '${ReleaseBucket.Arn}/*']
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
+
+  DataVolume:
+    Type: AWS::EC2::Volume
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      AvailabilityZone: !GetAtt PublicSubnet.AvailabilityZone
+      Size: !Ref DataVolumeSizeGiB
+      VolumeType: gp3
+      Encrypted: true
+      Tags:
+        - { Key: Name, Value: !Sub '${AWS::StackName}-data' }
+        - { Key: iris-backup, Value: !Ref AWS::StackName }
+
+  SnapshotRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: dlm.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole'
+
+  DailySnapshots:
+    Type: AWS::DLM::LifecyclePolicy
+    Properties:
+      Description: !Sub 'Iris store ${AWS::StackName} - daily data disk snapshots'
+      State: ENABLED
+      ExecutionRoleArn: !GetAtt SnapshotRole.Arn
+      PolicyDetails:
+        PolicyType: EBS_SNAPSHOT_MANAGEMENT
+        ResourceTypes: [VOLUME]
+        TargetTags:
+          - { Key: iris-backup, Value: !Ref AWS::StackName }
+        Schedules:
+          - Name: daily
+            CopyTags: true
+            CreateRule:
+              Interval: 24
+              IntervalUnit: HOURS
+              Times: ['00:30']
+            RetainRule:
+              Count: !Ref SnapshotRetentionDays
+
+  # ───────────── Logs and alarms ─────────────
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/iris-store/${AWS::StackName}'
+      RetentionInDays: 30
+
+  Http5xxMetric:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref LogGroup
+      FilterPattern: '{ $.status >= 500 }'
+      MetricTransformations:
+        - { MetricNamespace: IrisStore, MetricName: !Sub '${AWS::StackName}-Http5xx', MetricValue: '1', DefaultValue: 0 }
+
+  LoginFailureMetric:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref LogGroup
+      FilterPattern: '{ ($.status = 401 || $.status = 429) && $.request.uri = "*auth/login*" }'
+      MetricTransformations:
+        - { MetricNamespace: IrisStore, MetricName: !Sub '${AWS::StackName}-LoginFailures', MetricValue: '1', DefaultValue: 0 }
+
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Iris store alarms
+      KmsMasterKeyId: alias/aws/sns
+
+  AlarmSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties:
+      TopicArn: !Ref AlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmEmail
+
+  Http5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Iris store - many server errors (5xx) in 5 minutes
+      Namespace: IrisStore
+      MetricName: !Sub '${AWS::StackName}-Http5xx'
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 20
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  LoginAttackAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Iris store - many failed or blocked admin logins in 5 minutes (password guessing)
+      Namespace: IrisStore
+      MetricName: !Sub '${AWS::StackName}-LoginFailures'
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 30
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  DataDiskAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Iris store - data disk 80% full (enlarge the volume, see docs)
+      Namespace: IrisStore
+      MetricName: DataDiskUsedPercent
+      Dimensions: [{ Name: Stack, Value: !Ref AWS::StackName }]
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 80
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  SystemCheckAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Iris store - AWS hardware/system check failed; the instance is recovered automatically
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_System
+      Dimensions: [{ Name: InstanceId, Value: !Ref Instance }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:automate:${AWS::Region}:ec2:recover', !Ref AlarmTopic]
+
+  InstanceCheckAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Iris store - the server stopped responding; it is rebooted automatically
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_Instance
+      Dimensions: [{ Name: InstanceId, Value: !Ref Instance }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:automate:${AWS::Region}:ec2:reboot', !Ref AlarmTopic]
+
+  # ───────────── Server ─────────────
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        # Session Manager and Run Command (no SSH key, no port 22)
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore'
+      Policies:
+        - PolicyName: iris-store
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadReleases
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${ReleaseBucket.Arn}/releases/*'
+              - Sid: WriteBackups
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub '${ReleaseBucket.Arn}/backups/*'
+              - Sid: FirstOwnerPassword
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${AdminPasswordParameterName}'
+              - Sid: DecryptParameterViaSsm
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: '*'
+                Condition:
+                  StringEquals: { 'kms:ViaService': !Sub 'ssm.${AWS::Region}.amazonaws.com' }
+              - Sid: ContainerLogs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource: [!GetAtt LogGroup.Arn, !Sub '${LogGroup.Arn}:*']
+              - Sid: DiskMetric
+                Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition:
+                  StringEquals: { 'cloudwatch:namespace': IrisStore }
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+
+  LaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        # IMDSv2 only, one network hop: the containers (one hop further) cannot reach the instance credentials
+        MetadataOptions:
+          HttpEndpoint: enabled
+          HttpTokens: required
+          HttpPutResponseHopLimit: 1
+          InstanceMetadataTags: disabled
+        # Fixed monthly cost: a traffic flood slows the server instead of billing CPU credits
+        CreditSpecification:
+          CpuCredits: standard
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs: { VolumeSize: 20, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+        TagSpecifications:
+          - ResourceType: volume
+            Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-root' }]
+
+  Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: !Ref InstanceType
+      LaunchTemplate:
+        LaunchTemplateId: !Ref LaunchTemplate
+        Version: !GetAtt LaunchTemplate.LatestVersionNumber
+      IamInstanceProfile: !Ref InstanceProfile
+      SubnetId: !Ref PublicSubnet
+      SecurityGroupIds: [!Ref WebSecurityGroup]
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}' }]
+      UserData:
+        Fn::Base64:
+          Fn::Sub:
+            - |
+              #!/bin/bash
+              # Iris store first-boot setup. Log: /var/log/iris-bootstrap.log. Runs once.
+              set -euo pipefail
+              exec > >(tee -a /var/log/iris-bootstrap.log) 2>&1
+              signal() {
+                curl -sS -X PUT -H 'Content-Type:' --data-binary "{\"Status\":\"$1\",\"Reason\":\"$2\",\"UniqueId\":\"bootstrap\",\"Data\":\"$2\"}" '${BootstrapHandle}' || true
+              }
+              trap 'signal FAILURE "bootstrap failed at line $LINENO - see /var/log/iris-bootstrap.log"' ERR
+
+              # 0) The public address is the Elastic IP, attached just after launch: wait for the internet first
+              for _ in $(seq 1 120); do curl -sS -m 5 -o /dev/null "https://ssm.${AWS::Region}.amazonaws.com" && break; sleep 5; done
+
+              # 1) OS: follow the latest Amazon Linux 2023 release; security updates install themselves daily,
+              #    and a weekly timer reboots only when an update needs it (Sunday 03:30 Baghdad time)
+              echo latest > /etc/dnf/vars/releasever
+              dnf -y upgrade
+              dnf -y install docker dnf-automatic dnf-plugins-core xfsprogs
+              sed -i -e 's/^upgrade_type *=.*/upgrade_type = security/' -e 's/^apply_updates *=.*/apply_updates = yes/' /etc/dnf/automatic.conf
+              systemctl enable --now dnf-automatic.timer
+              cat > /etc/systemd/system/iris-reboot-if-needed.service <<'EOF'
+              [Unit]
+              Description=Reboot when installed updates require it
+              [Service]
+              Type=oneshot
+              ExecStart=/bin/sh -c 'dnf needs-restarting -r >/dev/null || systemctl reboot'
+              EOF
+              cat > /etc/systemd/system/iris-reboot-if-needed.timer <<'EOF'
+              [Unit]
+              Description=Weekly reboot window for updates
+              [Timer]
+              OnCalendar=Sun *-*-* 00:30:00 UTC
+              [Install]
+              WantedBy=timers.target
+              EOF
+
+              # 2) Docker + pinned Compose plugin (checksum verified)
+              mkdir -p /etc/docker /usr/local/lib/docker/cli-plugins
+              cat > /etc/docker/daemon.json <<'EOF'
+              { "live-restore": true, "no-new-privileges": true, "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } }
+              EOF
+              systemctl enable --now docker
+              curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose "https://github.com/docker/compose/releases/download/v5.6.1/docker-compose-linux-${ComposeSuffix}"
+              echo "${ComposeSha256}  /usr/local/lib/docker/cli-plugins/docker-compose" | sha256sum -c -
+              chmod 755 /usr/local/lib/docker/cli-plugins/docker-compose
+              docker compose version
+
+              # 3) Data disk (encrypted EBS volume, kept and snapshotted apart from the server): format once, mount by UUID
+              vol="${DataVolume}"
+              dev="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$(echo "$vol" | tr -d '-')"
+              for _ in $(seq 1 120); do [ -e "$dev" ] && break; [ -e /dev/sdf ] && dev=/dev/sdf && break; sleep 5; done
+              [ -e "$dev" ] || { echo "data volume $vol not attached" >&2; false; }
+              blkid "$dev" >/dev/null 2>&1 || mkfs.xfs -L iris-data "$dev"
+              uuid="$(blkid -s UUID -o value "$dev")"
+              mkdir -p /srv/iris
+              grep -q "$uuid" /etc/fstab || echo "UUID=$uuid /srv/iris xfs defaults,nofail,noatime 0 2" >> /etc/fstab
+              systemctl daemon-reload
+              mount -a
+              install -d -o 33 -g 33 -m 750 /srv/iris/data /srv/iris/uploads
+              install -d -m 700 /srv/iris/caddy /srv/iris/caddy/data /srv/iris/caddy/config
+
+              # 4) Settings for the deploy and backup scripts (no secrets here: the password stays in SSM)
+              install -d -m 755 /etc/iris /opt/iris /opt/iris/bin /opt/iris/releases
+              umask 077
+              cat > /etc/iris/stack.env <<'EOF'
+              AWS_REGION=${AWS::Region}
+              IRIS_STACK=${AWS::StackName}
+              IRIS_BUCKET=${ReleaseBucket}
+              IRIS_LOG_GROUP=${LogGroup}
+              IRIS_DOMAIN=${DomainName}
+              IRIS_ADMIN_USER=${AdminUsername}
+              IRIS_ADMIN_PASSWORD_PARAM=${AdminPasswordParameterName}
+              IRIS_STORAGE=/srv/iris
+              EOF
+              umask 022
+
+              # 5) iris-deploy: fetch a release from S3 and hand over to the release's own host/deploy.sh
+              cat > /opt/iris/bin/iris-deploy <<'EOF'
+              #!/bin/bash
+              # iris-deploy                        newest release (s3://<bucket>/releases/latest.tar.gz)
+              # iris-deploy releases/<name>.tar.gz a specific release
+              # iris-deploy --rollback             the release before the current one on this server
+              set -euo pipefail
+              # shellcheck disable=SC1091
+              . /etc/iris/stack.env
+              if [ "${!1:-}" = "--rollback" ]; then
+                current="$(readlink -f /opt/iris/current)"
+                prev="$(find /opt/iris/releases -mindepth 1 -maxdepth 1 -type d -name '20*' | sort | awk -v c="$current" '$0 == c { print p; exit } { p = $0 }')"
+                [ -n "$prev" ] || { echo "iris: no earlier release on this server" >&2; exit 1; }
+                exec bash "$prev/host/deploy.sh" "$prev"
+              fi
+              key="${!1:-releases/latest.tar.gz}"
+              work="$(mktemp -d /opt/iris/releases/incoming.XXXXXX)"
+              trap 'rm -rf "$work"' EXIT
+              aws s3 cp --only-show-errors --region "$AWS_REGION" "s3://$IRIS_BUCKET/$key" "$work/bundle.tar.gz"
+              if aws s3 cp --only-show-errors --region "$AWS_REGION" "s3://$IRIS_BUCKET/$key.sha256" "$work/bundle.sha256" 2>/dev/null; then
+                echo "$(cut -d' ' -f1 "$work/bundle.sha256")  $work/bundle.tar.gz" | sha256sum -c -
+              fi
+              mkdir "$work/bundle"
+              tar -xzf "$work/bundle.tar.gz" -C "$work/bundle" --no-same-owner
+              bash "$work/bundle/host/deploy.sh" "$work/bundle"
+              EOF
+              chmod 755 /opt/iris/bin/iris-deploy
+              ln -sf /opt/iris/bin/iris-deploy /usr/local/bin/iris-deploy
+
+              # 6) Daily data backup to S3 + disk usage metric (02:15 Baghdad time)
+              cat > /etc/systemd/system/iris-backup.service <<'EOF'
+              [Unit]
+              Description=Iris store data backup to S3
+              ConditionPathExists=/opt/iris/current/host/backup.sh
+              [Service]
+              Type=oneshot
+              ExecStart=/bin/bash /opt/iris/current/host/backup.sh
+              EOF
+              cat > /etc/systemd/system/iris-backup.timer <<'EOF'
+              [Unit]
+              Description=Daily Iris store data backup
+              [Timer]
+              OnCalendar=*-*-* 23:15:00 UTC
+              RandomizedDelaySec=10m
+              Persistent=true
+              [Install]
+              WantedBy=timers.target
+              EOF
+              systemctl daemon-reload
+              systemctl enable --now iris-backup.timer iris-reboot-if-needed.timer
+
+              # 7) A release already in the bucket (rebuilt server) goes live straight away
+              if aws s3api head-object --region "${AWS::Region}" --bucket "${ReleaseBucket}" --key releases/latest.tar.gz >/dev/null 2>&1; then
+                /opt/iris/bin/iris-deploy || echo "iris: first deploy failed; run iris-deploy again after fixing" >&2
+              fi
+
+              signal SUCCESS "server ready"
+            - ComposeSuffix: !FindInMap [ComposeBinary, !Ref Architecture, Suffix]
+              ComposeSha256: !FindInMap [ComposeBinary, !Ref Architecture, Sha256]
+
+  DataVolumeAttachment:
+    Type: AWS::EC2::VolumeAttachment
+    Properties:
+      InstanceId: !Ref Instance
+      VolumeId: !Ref DataVolume
+      Device: /dev/sdf
+
+  ElasticIp:
+    Type: AWS::EC2::EIP
+    DependsOn: GatewayAttachment
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref Instance
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}' }]
+
+  BootstrapHandle:
+    Type: AWS::CloudFormation::WaitConditionHandle
+
+  # The stack finishes only after the server has formatted/mounted the data disk and installed everything
+  BootstrapDone:
+    Type: AWS::CloudFormation::WaitCondition
+    DependsOn: [DataVolumeAttachment, ElasticIp]
+    Properties:
+      Handle: !Ref BootstrapHandle
+      Timeout: '1800'
+      Count: 1
+
+Outputs:
+  ElasticIp:
+    Description: Point the domain's A records (DomainName and www.DomainName) here
+    Value: !Ref ElasticIp
+  InstanceId:
+    Value: !Ref Instance
+  ReleaseBucket:
+    Description: Upload release bundles to s3://<this>/releases/ (see docs/AWS-DEPLOYMENT.md)
+    Value: !Ref ReleaseBucket
+  LogGroup:
+    Value: !Ref LogGroup
+  DeployCommand:
+    Description: Deploy the newest uploaded release (AWS CLI on the developer machine)
+    Value: !Sub >-
+      aws ssm send-command --region ${AWS::Region} --instance-ids ${Instance} --document-name AWS-RunShellScript
+      --comment "iris deploy" --parameters commands=/opt/iris/bin/iris-deploy --query Command.CommandId --output text
+  ShellCommand:
+    Description: Open a shell on the server without SSH
+    Value: !Sub 'aws ssm start-session --region ${AWS::Region} --target ${Instance}'

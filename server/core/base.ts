@@ -91,11 +91,28 @@ export function sessionToken(req: Request): string | null {
  */
 export async function rateLimited(kv: Kv, bucket: string, ip: string, max: number, windowSec: number, hit: boolean): Promise<boolean> {
   const key = `rate/${bucket}/${sha(ip || 'unknown').slice(0, 24)}`;
-  const now = Math.floor(Date.now() / 1000);
-  const rec = (await kv.getJSON(key)) as { count: number; until: number } | null;
-  const live = rec && rec.until > now ? rec : { count: 0, until: now + windowSec };
-  if (hit) await kv.setJSON(key, { count: live.count + 1, until: live.until });
-  return live.count >= max;
+  // قراءة العدّاد وكتابته خطوة واحدة لكل مفتاح داخل العملية (كالقفل في iris_rate_limit)، وإلا قرأت طلبات متوازية
+  // القيمة نفسها قبل أن تكتبها أيٌّ منها. على Netlify تبقى نسخ الدالة المتوازية مستقلة: الحد تقريبي هناك.
+  return serialized(key, async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const rec = (await kv.getJSON(key)) as { count: number; until: number } | null;
+    const live = rec && rec.until > now ? rec : { count: 0, until: now + windowSec };
+    if (hit) await kv.setJSON(key, { count: live.count + 1, until: live.until });
+    return live.count >= max;
+  });
+}
+
+const queues = new Map<string, Promise<unknown>>();
+
+/** ينفّذ fn بعد انتهاء كل ما سبقه على المفتاح نفسه داخل هذه العملية. */
+function serialized<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const run = (queues.get(key) ?? Promise.resolve()).then(fn, fn);
+  const tail = run.catch(() => undefined);
+  queues.set(key, tail);
+  void tail.then(() => {
+    if (queues.get(key) === tail) queues.delete(key);
+  });
+  return run;
 }
 
 export async function clearRate(kv: Kv, bucket: string, ip: string): Promise<void> {
