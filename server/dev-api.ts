@@ -1,7 +1,7 @@
 /**
  * خادم التطوير داخل `npm run dev` فقط: يشغّل نفس منطق الخادم المشترك (server/core) المستخدم على Netlify،
  * مع تخزين في ملفات `.dev-data/` ورفع إلى `public/uploads/` (كلاهما غير مُتتبَّع في git).
- * الدخول: owner / owner12345 (أو IRIS_DEV_USER / IRIS_DEV_PASSWORD).
+ * الدخول: owner / Iris-Dev-2026 (أو IRIS_DEV_USER / IRIS_DEV_PASSWORD).
  * IRIS_IG_FAKE=1 يحاكي إنستغرام من ملفات محلية لاختبار الاستيراد بلا حساب حقيقي.
  * الإنتاج يستخدم PHP الحقيقي — هذا الملف لا يدخل في البناء.
  */
@@ -90,7 +90,7 @@ export function irisDevApi(root: string): Plugin {
     fileKv(path.join(root, '.dev-data'), path.join(root, 'public', 'uploads')),
     {
       user: process.env.IRIS_DEV_USER ?? 'owner',
-      password: process.env.IRIS_DEV_PASSWORD ?? 'owner12345',
+      password: process.env.IRIS_DEV_PASSWORD ?? 'Iris-Dev-2026', // تجتاز passwordProblem؛ كلمة أضعف تُلزم بتغييرها قبل أي شيء
       server: 'dev',
       maxVideoUpload: 40 * 1024 * 1024,
     },

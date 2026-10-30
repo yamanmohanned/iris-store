@@ -33,7 +33,29 @@
       "description": "كيف تقيسين مقاس الخاتم وطول القلادة ومحيط السوار قبل الطلب."
     }
   },
-  "noindexPrefixes": ["/admin", "/cart", "/checkout", "/account", "/track-order", "/order-success", "/wishlist", "/search", "/login", "/verify", "/categories"],
+  "collections": {
+    "all": {
+      "title": "كل المنتجات",
+      "description": "كل قطع آيريس ستور: قلائد وتطقيمات كبلز وإكسسوارات بطلاء ثابت، توصيل لجميع محافظات العراق والدفع عند الاستلام."
+    },
+    "offers": {
+      "title": "العروض",
+      "description": "قطع مختارة من آيريس ستور بأسعار مخفّضة لفترة محدودة، توصيل لجميع محافظات العراق والدفع عند الاستلام."
+    }
+  },
+  "noindexPrefixes": [
+    "/admin",
+    "/cart",
+    "/checkout",
+    "/account",
+    "/track-order",
+    "/order-success",
+    "/wishlist",
+    "/search",
+    "/login",
+    "/verify",
+    "/categories"
+  ],
   "noindexTitles": {
     "/admin": "لوحة الإدارة",
     "/cart": "السلة",

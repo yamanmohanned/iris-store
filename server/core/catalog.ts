@@ -35,7 +35,8 @@ export function mediaUrl(value: unknown, label = 'رابط الصورة'): strin
   if (url === '') return '';
   // «/\evil.com» يعامله المتصفح كـ //evil.com، فلا شرطة مائلة عكسية إطلاقاً
   if (url.includes('..') || url.includes('\\')) fail(`${label}: الرابط غير صالح.`);
-  if (url[0] === '/' && url[1] !== '/') return url;
+  // مسار داخلي: بلا مسافات أو علامات تنصيص أو أقواس زاوية (نفس قيود روابط https أدناه)
+  if (url[0] === '/' && url[1] !== '/' && /^\/[^\s"'<>]*$/u.test(url)) return url;
   if (/^https:\/\/[^\s"'<>]+$/i.test(url)) return url;
   return fail(`${label}: الرابط غير صالح.`);
 }

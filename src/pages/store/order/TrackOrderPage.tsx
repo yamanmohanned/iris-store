@@ -6,7 +6,7 @@ import { MobileTopBar } from '@/components/mobile/MobileTopBar';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/cn';
 import { formatDate, formatNumber } from '@/lib/format';
-import { customerStatusLabels, paymentLabels, useOrders, type Order, type OrderStatus } from '@/state/orders';
+import { customerStatusLabels, paymentLabels, useOrders, type OrderStatus, type TrackedOrder } from '@/state/orders';
 
 /** مراحل الزبون: الطلب المرسل مؤكَّد من البداية، وموافقة المسؤول تنقله إلى التجهيز (customerStatusLabels). */
 const STEPS: Array<{ ids: OrderStatus[]; label: string; icon: string }> = [
@@ -27,7 +27,7 @@ export default function TrackOrderPage() {
   const known = orders.find((o) => String(o.id) === params.get('order')) ?? (params.get('order') ? undefined : orders[0]);
   const [id, setId] = useState(params.get('order') ?? (known ? String(known.id) : ''));
   const [phone, setPhone] = useState(known?.customer.phone ?? '');
-  const [order, setOrder] = useState<Order | null>(null);
+  const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,7 +137,7 @@ export default function TrackOrderPage() {
   if (mobile) {
     return (
       <div className="flex min-h-screen flex-col">
-        <MobileTopBar title="تتبع طلبك" back="/" />
+        <MobileTopBar title="تتبع طلبك" back="/" heading />
         <main className="flex-1 px-gutter-mobile pb-32 pt-[calc(5rem+env(safe-area-inset-top,0px))]">{body}</main>
         <MobileTabBar active="account" />
       </div>
@@ -154,7 +154,7 @@ export default function TrackOrderPage() {
   );
 }
 
-function OrderStatusCard({ order }: { order: Order }) {
+function OrderStatusCard({ order }: { order: TrackedOrder }) {
   const stopped = order.status === 'cancelled' || order.status === 'returned';
   const current = STEPS.findIndex((s) => s.ids.includes(order.status));
 

@@ -9,17 +9,12 @@ import { clearRate, fail, rateLimited, type Json, type Kv } from './base.ts';
 import { blankCatalog, loadCatalog } from './catalog.ts';
 
 export async function resetStore(kv: Kv, auth: Auth, b: Json, ip: string): Promise<Json> {
-  if (await rateLimited(kv, 'reset', ip, 5, 15 * 60, false)) fail('محاولات كثيرة. حاول بعد 15 دقيقة.', 429);
+  // المحاولة تُحسب قبل الفحص وتُمسح عند النجاح (مثل route_system_reset في PHP)
+  if (await rateLimited(kv, 'reset', ip, 5, 15 * 60, true)) fail('محاولات كثيرة. حاول بعد 15 دقيقة.', 429);
   const mode: ResetMode = b.mode === 'starter' ? 'starter' : 'empty';
-  if (String(b.confirm ?? '').trim() !== RESET_PHRASE) {
-    await rateLimited(kv, 'reset', ip, 5, 15 * 60, true);
-    fail(`اكتب العبارة «${RESET_PHRASE}» كما هي للتأكيد.`);
-  }
-  if (typeof b.password !== 'string' || !(await auth.ownerPasswordOk(b.password))) {
-    await rateLimited(kv, 'reset', ip, 5, 15 * 60, true);
-    // 403 لا 401: الجلسة ما زالت صالحة، الخطأ في كلمة المرور المكتوبة فقط
-    fail('كلمة المرور غير صحيحة.', 403);
-  }
+  if (String(b.confirm ?? '').trim() !== RESET_PHRASE) fail(`اكتب العبارة «${RESET_PHRASE}» كما هي للتأكيد.`);
+  // 403 لا 401: الجلسة ما زالت صالحة، الخطأ في كلمة المرور المكتوبة فقط
+  if (typeof b.password !== 'string' || !(await auth.ownerPasswordOk(b.password))) fail('كلمة المرور غير صحيحة.', 403);
   await clearRate(kv, 'reset', ip);
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');

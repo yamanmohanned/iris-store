@@ -63,6 +63,9 @@ export interface Order {
   couponCode?: string;
 }
 
+/** ما يعيده تتبع الطلب: الحالة والقطع والمبالغ، بلا اسم الزبون ولا عنوانه (لا تخرج لمن يعرف الهاتف ورقم الطلب). */
+export type TrackedOrder = Omit<Order, 'customer' | 'delivery'> & { updatedAt?: string };
+
 /** ما يرسله المتجر للخادم؛ الأسعار والمجاميع يحسبها الخادم من الكتالوج (لا يُوثق بأسعار المتصفح). */
 export interface NewOrderInput {
   customer: Order['customer'];
@@ -79,7 +82,7 @@ interface OrdersContextValue {
   /** يرسل الطلب إلى المتجر. يرمي خطأ برسالة عربية عند الفشل. */
   placeOrder: (input: NewOrderInput) => Promise<Order>;
   /** يجلب الحالة الحالية لطلب من الخادم (للتتبع) ويحدّث النسخة المحلية. */
-  trackOrder: (id: number | string, phone: string) => Promise<Order>;
+  trackOrder: (id: number | string, phone: string) => Promise<TrackedOrder>;
 }
 
 const OrdersContext = createContext<OrdersContextValue | null>(null);
@@ -103,8 +106,9 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
 
   const trackOrder = useCallback(async (id: number | string, phone: string) => {
     // POST: رقم الهاتف لا يظهر في الرابط ولا في سجلات الخادم
-    const res = await api<{ order: Order }>('orders/track', { method: 'POST', body: { id: String(id).replace(/\D/g, ''), phone } });
-    setOrders((prev) => (prev.some((o) => o.id === res.order.id) ? prev.map((o) => (o.id === res.order.id ? res.order : o)) : prev));
+    const res = await api<{ order: TrackedOrder }>('orders/track', { method: 'POST', body: { id: String(id).replace(/\D/g, ''), phone } });
+    // النسخة المحلية تحتفظ بالاسم والعنوان من وقت الطلب، وتأخذ الحالة والمبالغ من الخادم
+    setOrders((prev) => prev.map((o) => (o.id === res.order.id ? { ...o, ...res.order } : o)));
     return res.order;
   }, []);
 

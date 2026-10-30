@@ -28,7 +28,7 @@ export default function AccountHub() {
   const content = <AccountContent />;
   if (mobile) {
     return (
-      <MobilePage title="حسابي" tab="account">
+      <MobilePage title="حسابي" tab="account" heading>
         {content}
       </MobilePage>
     );

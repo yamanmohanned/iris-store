@@ -11,7 +11,8 @@ import seed from '../../src/data/seed.json' with { type: 'json' };
 
 const BASE = process.argv[2];
 const OWNER_USER = process.argv[3] ?? 'owner';
-const OWNER_PASS = process.argv[4] ?? 'test-owner-pass';
+// كلمة مرور تجتاز passwordProblem (كلمة ضعيفة في البيئة تُلزم المالك بتغييرها قبل أي شيء)
+const OWNER_PASS = process.argv[4] ?? 'Test-Shop-Pass-91';
 const remote = Boolean(BASE);
 
 /* ───────────── وسيلة النقل ───────────── */
@@ -476,6 +477,10 @@ if (!remote) {
   evil.settings.heroImage = '/\\evil.example.com/x.png';
   const ev = await owner.call('POST', 'catalog/save', { body: { catalog: evil } });
   check('رفض رابط «/\\» الذي يفتحه المتصفح كموقع خارجي', ev.status === 400, ev.data);
+  const quoted = structuredClone(cat);
+  quoted.products.find((p) => p.id === product.id).image = '/images/x.jpg" onerror="alert(1)';
+  const qv = await owner.call('POST', 'catalog/save', { body: { catalog: quoted } });
+  check('رفض مسار صورة داخلي فيه علامات تنصيص أو مسافات', qv.status === 400, qv.data);
 
   const place = (phone, extra = {}) =>
     anon.call('POST', 'orders', {
@@ -491,6 +496,12 @@ if (!remote) {
   check('طلب للتتبع', o.status === 200, o.data);
   const tr = await anon.call('POST', 'orders/track', { body: { id: o.data?.order?.id, phone: '07801112233' } });
   check('تتبع الطلب عبر POST', tr.status === 200 && tr.data.order.id === o.data.order.id, tr.data);
+  const tracked = tr.data?.order ?? {};
+  check(
+    'التتبع يعيد الحالة والقطع والمبالغ بلا اسم الزبون ولا عنوانه',
+    tracked.status === 'pending' && Array.isArray(tracked.lines) && typeof tracked.total === 'number' && !('customer' in tracked) && !('delivery' in tracked),
+    tracked,
+  );
   const trGet = await anon.call('GET', 'orders/track', { query: { id: String(o.data?.order?.id), phone: '07801112233' } });
   check('التتبع عبر GET (الهاتف في الرابط) لم يعد متاحاً', trGet.status === 404, trGet.data);
   const trWrong = await anon.call('POST', 'orders/track', { body: { id: o.data?.order?.id, phone: '07801112234' } });
@@ -513,6 +524,19 @@ if (!remote) {
   check('جسم دخول أكبر من 64KB ← 413', hugeLogin.status === 413, hugeLogin.data);
   const hugeTrack = await anon.call('POST', 'orders/track', { body: { id: 1, phone: '0'.repeat(70000) } });
   check('جسم تتبع أكبر من 64KB ← 413', hugeTrack.status === 413, hugeTrack.data);
+
+  // أرقام الطلبات متسلسلة: من يعرف هاتفاً لا يجرّب أرقام الطلبات بلا حد (20 في الساعة) مهما بدّل جهازه
+  const probePhone = '07801119876';
+  let phoneLimitAt = null;
+  for (let i = 0; i < 21 && !phoneLimitAt; i++) {
+    const c = new Client();
+    c.ip = `192.0.2.${i + 1}`;
+    const r = await c.call('POST', 'orders/track', { body: { id: 5000 + i, phone: probePhone } });
+    if (r.status === 429) phoneLimitAt = i + 1;
+  }
+  check('تتبع هاتف واحد: المحاولة 21 خلال ساعة ← 429 مهما تغيّر الجهاز', phoneLimitAt === 21, phoneLimitAt);
+  const otherPhone = await anon.call('POST', 'orders/track', { body: { id: 5000, phone: '07801119877' } });
+  check('حد الهاتف لا يمس هاتفاً آخر', otherPhone.status === 404, otherPhone.data);
 
   const capPhone = '07809990000';
   const firstThree = [await place(capPhone), await place(capPhone), await place(capPhone)];
@@ -566,6 +590,24 @@ if (!remote) {
     const locked = await fresh.login('lockme', lockPass);
     check('حد المحاولات لكل حساب من أجهزة كثيرة ← 429', locked.status === 429, locked.data);
 
+    // محاولات متوازية: كل محاولة تُحجز قبل فحص كلمة المرور، فلا تفحص كلها الحد معاً قبل أن تُحسب
+    const sameIp = await Promise.all(
+      Array.from({ length: 30 }, (_, i) => {
+        const c = new Client();
+        c.ip = '198.18.0.7';
+        return c.login(`race-${i}`, `Wrong-pass-${i}`);
+      }),
+    );
+    check('30 دخولاً متوازياً من جهاز واحد: 8 فقط تصل إلى فحص كلمة المرور', sameIp.filter((r) => r.status === 401).length === 8, sameIp.map((r) => r.status).join(','));
+    const oneAccount = await Promise.all(
+      Array.from({ length: 30 }, (_, i) => {
+        const c = new Client();
+        c.ip = `198.18.1.${i + 1}`;
+        return c.login('race-account', `Wrong-pass-${i}`);
+      }),
+    );
+    check('30 دخولاً متوازياً على حساب واحد من أجهزة مختلفة: 20 فقط تُفحص', oneAccount.filter((r) => r.status === 401).length === 20, oneAccount.map((r) => r.status).join(','));
+
     const up = await owner.call('POST', 'upload', { form: fileForm(PNG, 'a.png') });
     const served = await anon.call('GET', '', { raw: up.data?.url });
     check('الملفات المرفوعة تُقدَّم بـ CSP sandbox', (served.res.headers.get('content-security-policy') ?? '').includes('sandbox'), Object.fromEntries(served.res.headers));
@@ -581,6 +623,13 @@ if (!remote) {
     check('تغيير كلمة المرور الافتراضية', set.status === 200, set.data);
     const after = await demo.call('GET', 'auth/me');
     check('بعد التغيير تُفتح اللوحة', !after.data?.admin?.mustChangePassword && (await demo.call('GET', 'orders')).status === 200, after.data);
+
+    // كلمة مرور ضعيفة في متغير البيئة تُعامل كالافتراضية (في PHP: config.php بكلمة ضعيفة ← الدخول 503)
+    const weakEnv = new Client();
+    weakEnv.handler = createHandler(memoryKv().kv, { server: 'test', password: 'password123' }, { fetch: fakeGraph });
+    const wl = await weakEnv.login('owner', 'password123');
+    check('كلمة مرور ضعيفة في البيئة: الدخول يطلب تغييرها أولاً', wl.status === 200 && wl.data.admin.mustChangePassword === true, wl.data);
+    check('ولا طلبات قبل تغييرها', (await weakEnv.call('GET', 'orders')).status === 403);
   }
 }
 

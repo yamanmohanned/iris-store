@@ -83,8 +83,12 @@ export function createAuth(kv: Kv, env: Env) {
     return timingSafeEqual(a, b);
   }
 
-  /** ما زال المالك على كلمة المرور الافتراضية المعروفة (لا متغير بيئة ولا كلمة محفوظة)؟ */
-  const usingDefaultPassword = (stored: OwnerAuth | null) => !stored?.hash && !env.password;
+  /**
+   * ما زال المالك على كلمة مرور معروفة أو ضعيفة (لا كلمة محفوظة، ومتغير البيئة فارغ أو لا يجتاز قواعد passwordProblem)؟
+   * عندها يدخل لكنه لا يصل إلى شيء قبل تغييرها (mustChangePassword).
+   */
+  const usingDefaultPassword = (stored: OwnerAuth | null) =>
+    !stored?.hash && (!env.password || passwordProblem(env.password, owner.username) !== null);
 
   async function ownerActor(token: string, sessionVer: number): Promise<Actor | null> {
     const stored = await ownerAuth();
@@ -123,7 +127,8 @@ export function createAuth(kv: Kv, env: Env) {
     `IRISADMIN=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL}${secure ? '; Secure' : ''}`;
 
   async function login(b: Json, ip: string, secure: boolean): Promise<{ admin: AdminProfile; cookie: string }> {
-    if (await rateLimited(kv, 'login', ip, 8, LOGIN_WINDOW, false)) fail('محاولات كثيرة خاطئة. حاول بعد 15 دقيقة.', 429);
+    // كل محاولة تُحسب قبل فحص كلمة المرور وتُمسح عند النجاح: طلبات متوازية لا تفحص الحد كلها قبل أن تُحسب (مثل route_login)
+    if (await rateLimited(kv, 'login', ip, 8, LOGIN_WINDOW, true)) fail('محاولات كثيرة خاطئة. حاول بعد 15 دقيقة.', 429);
     const username = String(b.username ?? '')
       .trim()
       .toLowerCase()
@@ -131,7 +136,7 @@ export function createAuth(kv: Kv, env: Env) {
     const password = typeof b.password === 'string' ? b.password.slice(0, 1024) : '';
     // تخمين موزّع من أجهزة كثيرة على حساب واحد يتوقف عند هذا الحد مهما تغيّر العنوان
     const account = `user:${username}`;
-    if (await rateLimited(kv, 'login-user', account, ACCOUNT_FAILS, LOGIN_WINDOW, false))
+    if (await rateLimited(kv, 'login-user', account, ACCOUNT_FAILS, LOGIN_WINDOW, true))
       fail('محاولات خاطئة كثيرة على هذا الحساب. حاول بعد 15 دقيقة.', 429);
     let admin: AdminProfile | null = null;
     let ver = 0;
@@ -155,11 +160,7 @@ export function createAuth(kv: Kv, env: Env) {
       // نفس زمن التحقق تقريباً حتى لا يُعرف وجود الاسم من سرعة الرد
       samePassword(password, hashPassword('timing-only'));
     }
-    if (!admin) {
-      await rateLimited(kv, 'login', ip, 8, LOGIN_WINDOW, true);
-      await rateLimited(kv, 'login-user', account, ACCOUNT_FAILS, LOGIN_WINDOW, true);
-      fail('اسم المستخدم أو كلمة المرور غير صحيحة.', 401);
-    }
+    if (!admin) fail('اسم المستخدم أو كلمة المرور غير صحيحة.', 401);
     await clearRate(kv, 'login', ip);
     await clearRate(kv, 'login-user', account);
     const token = await openSession(admin!.id, ver);

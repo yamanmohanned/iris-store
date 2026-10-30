@@ -1,0 +1,73 @@
+# ═══════════════════════════════════════════════════════════════
+#  متجر آيريس على AWS — حاويتان: caddy (HTTPS، المنفذان 80 و443 فقط) ← app (Apache + PHP، غير مكشوف)
+#  التشغيل على الخادم: /opt/iris/bin/iris-deploy (يضيف compose.aws.yaml للسجلات في CloudWatch)
+#  المتغيرات من /opt/iris/iris.env: IRIS_DOMAIN، IRIS_ADMIN_USER، IRIS_ADMIN_PASSWORD، IRIS_NOTIFY_EMAIL، IRIS_STORAGE
+# ═══════════════════════════════════════════════════════════════
+name: iris
+
+x-hardening: &hardening
+  read_only: true
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '5'
+
+services:
+  app:
+    <<: *hardening
+    build: .
+    image: iris-store-app:${IRIS_RELEASE:-local}
+    environment:
+      IRIS_ADMIN_USER: ${IRIS_ADMIN_USER:-owner}
+      IRIS_ADMIN_PASSWORD_FILE: /run/secrets/iris_admin_password
+      IRIS_ADMIN_NAME: ${IRIS_ADMIN_NAME:-}
+      # فارغ في نسخة التجربة (Stage=staging): الخادم يمنع الفهرسة كلها؛ في الإنتاج https://النطاق (host/deploy.sh)
+      IRIS_SITE_URL: ${IRIS_SITE_URL:-}
+      IRIS_NOTIFY_EMAIL: ${IRIS_NOTIFY_EMAIL:-}
+    secrets:
+      - iris_admin_password
+    volumes:
+      - ${IRIS_STORAGE:-/srv/iris}/data:/var/www/html/api/data
+      - ${IRIS_STORAGE:-/srv/iris}/uploads:/var/www/html/uploads
+    tmpfs:
+      - /tmp:size=160m,mode=1777
+      - /var/run/apache2:size=1m,uid=33,gid=33
+      - /var/lock/apache2:size=1m,uid=33,gid=33
+    mem_limit: 768m
+    pids_limit: 200
+    expose:
+      - '8080'
+
+  caddy:
+    <<: *hardening
+    image: caddy:2.11.7-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f
+    cap_add:
+      - NET_BIND_SERVICE
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      IRIS_DOMAIN: ${IRIS_DOMAIN:?IRIS_DOMAIN is required}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${IRIS_STORAGE:-/srv/iris}/caddy/data:/data
+      - ${IRIS_STORAGE:-/srv/iris}/caddy/config:/config
+    tmpfs:
+      - /tmp:size=16m
+    mem_limit: 256m
+    pids_limit: 200
+
+secrets:
+  # كلمة مرور المالك الأولى (يكتبها iris-deploy من SSM Parameter Store؛ مالكها www-data ولا يقرؤها غيره)
+  iris_admin_password:
+    file: ${IRIS_SECRETS:-/opt/iris/secrets}/admin_password

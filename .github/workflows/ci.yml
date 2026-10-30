@@ -1,0 +1,80 @@
+# فحوص كل طلب دمج وكل دفع إلى main. الإجراءات مثبتة ببصمة الالتزام (لا بالوسم)، وDependabot يحدّثها.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Checks, unit and contract tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Dependency audit (all dependencies, high and above)
+        run: npm audit --audit-level=high
+      # HEAD only: gitleaks reads every ref (--all) by default, which would include unrelated fetched branches
+      - name: Secret scan (this branch's history, values redacted)
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" --entrypoint sh
+          zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          -c "git config --global --add safe.directory '*' && gitleaks git /repo --log-opts=HEAD --redact --no-banner"
+      - name: Types, icon font, dead CSS
+        run: npm run check
+      - name: Unit tests and API contract (TypeScript core, in-process)
+        run: npm test
+      - name: Production build (PHP hosting package)
+        run: npm run package
+      - name: Shell scripts
+        run: shellcheck -s bash deploy/aws/host/*.sh && shellcheck -s sh deploy/aws/entrypoint.sh
+      - name: CloudFormation template
+        run: pipx run cfn-lint==1.59.0 deploy/aws/cloudformation.yaml
+      - name: Allow Chrome's sandbox on Ubuntu 24.04 runners
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Admin features on the dev server (staff, branding, Instagram import, reset)
+        run: |
+          IRIS_IG_FAKE=1 npx vite --port 5197 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          for _ in $(seq 1 60); do curl -fsS -o /dev/null 'http://127.0.0.1:5197/api/index.php?r=health' && break; sleep 1; done
+          node scripts/qa/flow-admin-features.mjs http://127.0.0.1:5197
+
+  aws-stack:
+    name: AWS container (Caddy + Apache/PHP) end to end
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Allow Chrome's sandbox on Ubuntu 24.04 runners
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the AWS bundle
+        run: npm run package:aws
+      - name: HTTPS contract, security scan, purchase and owner flows, route sweep, SEO (production and staging)
+        run: node scripts/qa/aws-stack.mjs

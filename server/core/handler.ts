@@ -7,7 +7,7 @@ import { createAuth, type Actor } from './auth.ts';
 import { fail, Fail, json, ok, PUBLIC_BODY_MAX, rateLimited, readBody, type Deps, type Env, type Json, type Kv } from './base.ts';
 import { cleanCatalog, loadCatalog, mergeForPermissions } from './catalog.ts';
 import { createInstagram } from './instagram.ts';
-import { createOrders } from './orders.ts';
+import { createOrders, phone } from './orders.ts';
 import { resetStore } from './reset.ts';
 import { parseKind, serveUpload, storeUpload, UPLOAD_LIMITS } from './uploads.ts';
 
@@ -44,6 +44,14 @@ const ROUTES: Record<string, Need> = {
 /** أجزاء الكتالوج التي يحفظها catalog/save (الطلبات ليست منها). */
 const CATALOG_SECTIONS: Section[] = ['products', 'categories', 'settings'];
 
+const hostOf = (origin: string) => {
+  try {
+    return new URL(origin).hostname;
+  } catch {
+    return null;
+  }
+};
+
 function permitted(actor: Actor, need: Need): boolean {
   if (need === 'public' || need === 'signedIn') return true;
   if (need === 'owner') return actor.role === 'owner';
@@ -64,6 +72,9 @@ export function createHandler(kv: Kv, env: Env, deps: Deps = { fetch }) {
     if (!need) fail('المسار غير موجود.', 404);
     // مثل PHP: كل طلب يغيّر البيانات أو يخص اللوحة يحتاج ترويسة X-Requested-With (حماية CSRF)
     if ((req.method !== 'GET' || need !== 'public') && req.headers.get('x-requested-with') !== 'iris') fail('طلب غير مسموح.', 403);
+    // ومثل iris_require_same_origin: طلب يحمل Origin من نطاق آخر يُرفض حتى لو حمل الترويسة
+    const origin = req.headers.get('origin');
+    if (origin && (req.method !== 'GET' || need !== 'public') && hostOf(origin) !== url.hostname) fail('طلب غير مسموح.', 403);
 
     let actor: Actor | null = null;
     if (need !== 'public') {
@@ -146,6 +157,9 @@ export function createHandler(kv: Kv, env: Env, deps: Deps = { fetch }) {
       case 'POST orders/track': {
         if (await rateLimited(kv, 'track', ip, 40, 600, true)) fail('محاولات كثيرة. حاول بعد قليل.', 429);
         const b = await readBody(req, PUBLIC_BODY_MAX);
+        // أرقام الطلبات متسلسلة: من يعرف هاتف شخص لا يجرّب أرقام الطلبات بلا حد حتى لو بدّل عنوانه
+        const tel = phone(b.phone);
+        if (tel && (await rateLimited(kv, 'track-phone', `p:${tel}`, 20, 3600, true))) fail('محاولات كثيرة لهذا الرقم. حاول بعد ساعة أو تواصل معنا.', 429);
         return ok({ order: await orders.track(b.id, b.phone) });
       }
 

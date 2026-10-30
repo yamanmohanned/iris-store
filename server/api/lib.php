@@ -386,7 +386,8 @@ function iris_image($value, $label = 'رابط الصورة')
     if (strpos($url, '..') !== false || strpos($url, '\\') !== false) {
         iris_fail($label . ': الرابط غير صالح.');
     }
-    if ($url[0] === '/' && (strlen($url) === 1 || $url[1] !== '/')) {
+    // مسار داخلي: بلا مسافات أو علامات تنصيص أو أقواس زاوية (نفس قيود روابط https أدناه)
+    if ($url[0] === '/' && (strlen($url) === 1 || $url[1] !== '/') && preg_match('#^/[^\s"\'<>]*$#u', $url)) {
         return $url;
     }
     if (preg_match('#^https://[^\s"\'<>]+$#i', $url)) {

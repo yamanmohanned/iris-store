@@ -44,6 +44,7 @@ const shownCats = new Map(catalog.categories.filter((c) => !c.hidden).map((c) =>
 const visible = catalog.products.filter((p) => !p.hidden && shownCats.has(p.category));
 const hiddenProducts = catalog.products.filter((p) => p.hidden || !shownCats.has(p.category));
 const hiddenCats = catalog.categories.filter((c) => c.hidden);
+const onSale = visible.filter((p) => p.oldPrice && p.oldPrice > p.price);
 const enc = (slug) => encodeURIComponent(slug);
 
 const parse = (html) => {
@@ -85,6 +86,8 @@ console.log(`\n== robots.txt و sitemap.xml (${configured ? 'مضبوط: ' + sit
   check([...shownCats.keys()].every((s) => locs.includes(`${origin}/collections/${enc(s)}`)), 'الخريطة تضم الأقسام الظاهرة');
   check(hiddenCats.every((c) => !locs.includes(`${origin}/collections/${enc(c.slug)}`)), 'الخريطة لا تضم الأقسام المخفية');
   check(!locs.some((l) => /\/(cart|checkout|admin|account|track-order)/.test(l)), 'الخريطة لا تضم صفحات السلة والإدارة');
+  check(locs.includes(`${origin}/collections/all`) === visible.length > 0, '«كل المنتجات» في الخريطة حين توجد منتجات');
+  check(locs.includes(`${origin}/collections/offers`) === onSale.length > 0, `«العروض» في الخريطة فقط حين توجد قطع مخفّضة (${onSale.length})`);
   check(configured ? robotsHeader(sm.res) === '' : /noindex/.test(robotsHeader(sm.res)), configured ? 'الخريطة قابلة للفهرسة' : 'الخريطة noindex قبل ضبط النطاق');
 }
 
@@ -107,6 +110,12 @@ let home;
   check(types.includes('Organization') && types.includes('WebSite'), 'بيانات Organization و WebSite');
   check(res.headers.get('content-security-policy') === null || /script-src/.test(res.headers.get('content-security-policy')), 'ترويسة CSP لا تُلغى');
   check(/<noscript>[\s\S]*<h1>/.test(text), 'ملخص نصي داخل noscript لمن لا يشغّل JavaScript');
+  // سرعة الصفحة على شبكات الهاتف: حزم JavaScript وCSS تصل مضغوطة
+  for (const asset of [/\/assets\/[^"']+\.js/.exec(text)?.[0], /\/assets\/[^"']+\.css/.exec(text)?.[0]].filter(Boolean)) {
+    const r = await fetch(base + asset, { headers: { 'Accept-Encoding': 'gzip, br' } });
+    await r.arrayBuffer();
+    check(/gzip|br|zstd|deflate/.test(r.headers.get('content-encoding') ?? ''), `${asset.split('/').pop()} يصل مضغوطاً`, `content-type=${r.headers.get('content-type')} encoding=${r.headers.get('content-encoding')}`);
+  }
 }
 
 console.log('\n== المنتجات');
@@ -139,6 +148,18 @@ for (const c of shownCats.values()) {
   const d = parse(text);
   check(res.status === 200 && d.title.startsWith(c.title || c.name), `قسم ${c.slug}: 200 وعنوان`);
   if (configured) check(d.canonical === `${origin}/collections/${enc(c.slug)}`, `قسم ${c.slug}: canonical`);
+}
+// أقسام لا يحفظها المالك ويُربط بها من القائمة وأزرار «عرض الكل» (src/lib/collections.ts و iris_seo_meta)
+for (const [slug, title, items] of [['all', 'كل المنتجات', visible], ['offers', 'العروض', onSale]]) {
+  if (shownCats.has(slug)) continue; // قسم حقيقي بالمعرّف نفسه فُحص أعلاه
+  const { res, text } = await get(`/collections/${slug}`);
+  const d = parse(text);
+  check(res.status === 200 && d.title === `${title} | آيريس ستور`, `/collections/${slug}: 200 وعنوان «${title}» (لا «غير موجودة»)`, `status=${res.status} title=${d.title}`);
+  if (configured) {
+    const indexable = items.length > 0;
+    check(indexable ? !d.robots && d.canonical === `${origin}/collections/${slug}` : /noindex/.test(d.robots ?? ''), `/collections/${slug}: ${indexable ? 'قابل للفهرسة مع canonical' : 'فارغ ← noindex'}`, `robots=${d.robots} canonical=${d.canonical}`);
+  }
+  check(items.every((p) => text.includes(`/products/${enc(p.slug)}`)), `/collections/${slug}: روابط منتجاته في ملخص noscript (${items.length})`);
 }
 for (const path of ['/about', '/faq', '/contact', '/policies/shipping', '/policies/care', '/policies/authenticity', '/policies/size-guide']) {
   const { res, text } = await get(path);
@@ -192,7 +213,7 @@ console.log('\n== تطابق الخادم والمتصفح');
 {
   const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const browser = await chromium.launch({ executablePath: chrome, headless: true });
-  const routes = ['/', `/products/${enc(visible[0].slug)}`, `/collections/${enc([...shownCats.keys()][0])}`, '/about', '/faq', '/policies/shipping'];
+  const routes = ['/', `/products/${enc(visible[0].slug)}`, `/collections/${enc([...shownCats.keys()][0])}`, '/collections/all', '/collections/offers', '/about', '/faq', '/policies/shipping'];
   for (const route of routes) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ar' });
     const page = await ctx.newPage();

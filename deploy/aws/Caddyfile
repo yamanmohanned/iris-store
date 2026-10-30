@@ -1,0 +1,49 @@
+# ═══════════════════════════════════════════════════════════════
+#  متجر آيريس على AWS — Caddy: شهادة HTTPS تلقائية (Let's Encrypt)، تحويل HTTP، HSTS، ثم Apache في حاوية app
+#  النطاق من IRIS_DOMAIN في /opt/iris/iris.env (بلا https:// وبلا www).
+# ═══════════════════════════════════════════════════════════════
+{
+	admin off
+	servers {
+		# بطء الترويسات (slowloris) يُقطع بسرعة؛ أجسام الرفع تأخذ وقتها على الشبكات البطيئة
+		timeouts {
+			read_header 10s
+			read_body 10m
+			write 10m
+			idle 2m
+		}
+		max_header_size 32KB
+	}
+}
+
+(iris_proxy) {
+	encode zstd gzip
+	request_body {
+		max_size 48MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-Via
+		-X-Powered-By
+	}
+	reverse_proxy app:8080 {
+		# عنوان الزائر كما رآه Caddy؛ يُكتب فوق أي قيمة أرسلها الزائر
+		header_up X-Real-IP {remote_host}
+		header_down -Server
+		header_down -X-Powered-By
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+{$IRIS_DOMAIN} {
+	import iris_proxy
+}
+
+# www وأي اسم آخر للمتجر يتحول إلى النطاق المعتمد (الخادم يفعل الشيء نفسه للصفحات، وهذا يشمل كل المسارات)
+www.{$IRIS_DOMAIN} {
+	redir https://{$IRIS_DOMAIN}{uri} permanent
+}

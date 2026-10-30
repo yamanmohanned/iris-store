@@ -1,0 +1,18 @@
+# على خادم AWS فقط (يضيفه host/deploy.sh): سجلات الحاويتين في CloudWatch Logs بدل ملفات على القرص.
+# الصلاحية من دور الخادم (IAM)، والمجموعة والمنطقة من /opt/iris/iris.env.
+x-awslogs: &awslogs
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_REGION:?AWS_REGION is required}
+    awslogs-group: ${IRIS_LOG_GROUP:?IRIS_LOG_GROUP is required}
+    tag: '{{.Name}}'
+    mode: non-blocking
+    max-buffer-size: 4m
+
+services:
+  app:
+    logging: !override
+      <<: *awslogs
+  caddy:
+    logging: !override
+      <<: *awslogs

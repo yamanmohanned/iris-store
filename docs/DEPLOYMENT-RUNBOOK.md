@@ -13,6 +13,7 @@ This runbook is for the developer who guides the owner. The owner-facing summary
 | Where does it run? | **Shared hosting with PHP and Apache or LiteSpeed (cPanel or equivalent such as Hostinger's hPanel), bought by the owner** | It is the build this project was designed for. No database, no Node server, no monthly build. Data is plain files the owner can download. Any other PHP host can replace it in minutes. |
 | Netlify? | **Trial/preview only** | The free plan is a pool of monthly credits (about 300; bandwidth costs roughly 20 credits/GB, so a few thousand visits can use it up), uploads are limited to ~5 MB through functions, and data lives in Netlify Blobs rather than in files the owner can see. Fine for showing a client; wrong for a shop that must "just run". |
 | VPS / own server? | **No** | Someone must patch, secure and monitor it. That contradicts "independent of the developer". |
+| AWS? | **Supported when the owner chooses it** ([`AWS-DEPLOYMENT.md`](AWS-DEPLOYMENT.md)) | One CloudFormation stack: EC2 with automatic OS security updates, the PHP backend in a hardened container with a fixed PHP (PHP2Shell closed), encrypted storage, daily snapshots and S3 backups, e-mail alarms, no SSH. About USD 20–25 a month. Still a server: someone reads the alarms and refreshes the pinned images. |
 | Domain | **A `.com` registered in the owner's own registrar account** | `.iq` costs roughly USD 150–650 a year and needs company paperwork. A `.com` is cheap and works everywhere. |
 | Who owns what | **Everything under the owner's email, phone (2FA) and payment method** | See §9. |
 
@@ -68,6 +69,8 @@ The full pre-launch suite runs against a packaged copy served by PHP (local) or 
 
 | Script | What it proves | Safe on the live shop? |
 | --- | --- | --- |
+| `npm test` | Unit tests for the security and business rules + the API contract on the TypeScript core (no server needed) | Yes (offline) |
+| `npm run package:aws` then `node scripts/qa/aws-stack.mjs` | Every suite below against the AWS containers (Caddy + PHP 8.4) started locally with Docker; same as CI | Yes (local only) |
 | `node scripts/qa/api-contract.mjs <base> owner <password>` | Whole API contract: auth, permissions, orders, uploads, reset | **No** (resets the store) |
 | `node scripts/qa/flow-purchase.mjs <base>` | Customer buys on desktop and mobile | **No** (places orders) |
 | `node scripts/qa/flow-owner-store.mjs <base> <password>` | Owner adds category/product, customer orders, owner confirms | **No** |

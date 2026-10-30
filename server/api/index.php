@@ -499,7 +499,13 @@ function iris_password_record()
 function iris_password_configured()
 {
     $rec = iris_password_record();
-    return isset($rec['hash']) || (isset($rec['plain']) && $rec['plain'] !== '' && $rec['plain'] !== 'CHANGE-ME' && iris_mb_len($rec['plain']) >= 8);
+    if (isset($rec['hash'])) {
+        return true;
+    }
+    // كلمة مكتوبة في config.php تخضع لقواعد أي كلمة مرور جديدة: لا CHANGE-ME ولا كلمة شائعة أو قصيرة أو فيها اسم الدخول
+    $config = iris_config();
+    return isset($rec['plain']) && $rec['plain'] !== 'CHANGE-ME'
+        && iris_password_problem($rec['plain'], (string) $config['admin_username']) === null;
 }
 
 function iris_password_matches($password)
@@ -515,9 +521,11 @@ function route_login()
 {
     iris_require_same_origin();
     if (!iris_password_configured()) {
-        iris_fail('لم تُضبط كلمة مرور المالك بعد. افتح الملف api/config.php من مدير الملفات واكتب كلمة مرور قوية (8 أحرف على الأقل) بدل CHANGE-ME.', 503);
+        iris_fail('لم تُضبط كلمة مرور المالك بعد. افتح الملف api/config.php من مدير الملفات واكتب بدل CHANGE-ME كلمة مرور قوية: 8 أحرف على الأقل، ليست شائعة، ولا تحتوي اسم الدخول.', 503);
     }
-    if (!iris_rate_limit('login', 8, 15 * 60, false)) {
+    // كل محاولة تُحجز في العدّاد قبل فحص كلمة المرور (داخل القفل)، وتُمسح عند النجاح: طلبات متوازية كثيرة
+    // لا تتجاوز الحد بأن تفحصه كلها قبل أن تُحسب أيٌّ منها
+    if (!iris_rate_limit('login', 8, 15 * 60)) {
         iris_fail('محاولات كثيرة خاطئة. حاول بعد 15 دقيقة.', 429);
     }
     $body = iris_body(IRIS_PUBLIC_BODY_MAX);
@@ -525,7 +533,7 @@ function route_login()
     $password = isset($body['password']) && is_string($body['password']) ? substr($body['password'], 0, 1024) : '';
     // تخمين موزّع من أجهزة كثيرة على حساب واحد يتوقف عند هذا الحد مهما تغيّر العنوان
     $account = 'u:' . $username;
-    if (!iris_rate_limit('login-user', 20, 15 * 60, false, $account)) {
+    if (!iris_rate_limit('login-user', 20, 15 * 60, true, $account)) {
         iris_fail('محاولات خاطئة كثيرة على هذا الحساب. حاول بعد 15 دقيقة.', 429);
     }
     $owner = iris_owner_profile();
@@ -560,8 +568,6 @@ function route_login()
         });
     }
     if (!$profile) {
-        iris_rate_limit('login', 8, 15 * 60, true);
-        iris_rate_limit('login-user', 20, 15 * 60, true, $account);
         usleep(400000);
         iris_fail('اسم المستخدم أو كلمة المرور غير صحيحة.', 401);
     }
@@ -920,11 +926,25 @@ function route_order_track()
     if (!$id || !$phone) {
         iris_fail('يرجى إدخال رقم الطلب ورقم الهاتف المستخدم فيه.');
     }
+    // أرقام الطلبات متسلسلة: من يعرف هاتف شخص لا يجرّب أرقام الطلبات بلا حد حتى لو بدّل عنوانه
+    if (!iris_rate_limit('track-phone', 20, 3600, true, 'p:' . $phone)) {
+        iris_fail('محاولات كثيرة لهذا الرقم. حاول بعد ساعة أو تواصل معنا.', 429);
+    }
     $store = iris_read('orders', array('next' => 1055, 'orders' => array()));
     foreach ($store['orders'] as $o) {
         if ((int) $o['id'] === $id && $o['customer']['phone'] === $phone) {
-            iris_ok(array('order' => $o));
+            iris_ok(array('order' => iris_order_public($o)));
         }
     }
     iris_fail('لم نجد طلباً بهذا الرقم وهذا الهاتف.', 404);
+}
+
+/**
+ * ما يعيده التتبع: الحالة والقطع والمبالغ فقط. الاسم والعنوان والملاحظات لا تخرج لمن يعرف الهاتف ورقم الطلب
+ * (يعرفها صاحب الطلب أصلاً، ولا يحتاجها غيره) — نفس publicOrder في server/core/orders.ts.
+ */
+function iris_order_public(array $o)
+{
+    $keep = array('id', 'createdAt', 'updatedAt', 'status', 'payment', 'lines', 'subtotal', 'discount', 'shipping', 'total', 'couponCode');
+    return array_intersect_key($o, array_flip($keep));
 }

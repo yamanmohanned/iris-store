@@ -16,6 +16,10 @@ export const MAX_PIECES = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
+/** حقول الطلب التي يعيدها التتبع العام (لا اسم ولا عنوان ولا ملاحظات) — مثل iris_order_public في PHP. */
+const PUBLIC_FIELDS = ['id', 'createdAt', 'updatedAt', 'status', 'payment', 'lines', 'subtotal', 'discount', 'shipping', 'total', 'couponCode'];
+export const publicOrder = (o: Json): Json => Object.fromEntries(PUBLIC_FIELDS.filter((k) => k in o).map((k) => [k, o[k]]));
+
 export const phone = (v: unknown) => {
   let d = String(v ?? '').replace(/\D+/g, '');
   if (d.startsWith('00964')) d = d.slice(5);
@@ -141,7 +145,7 @@ export function createOrders(kv: Kv) {
     if (!id || !tel) fail('يرجى إدخال رقم الطلب ورقم الهاتف المستخدم فيه.');
     const order = (await store()).orders.find((o: Json) => o.id === id && o.customer.phone === tel);
     if (!order) fail('لم نجد طلباً بهذا الرقم وهذا الهاتف.', 404);
-    return order;
+    return publicOrder(order);
   }
 
   return { create, list: async () => (await store()).orders as Json[], setStatus, track };
