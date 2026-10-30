@@ -19,7 +19,7 @@ if (!base) {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LOGO = path.join(root, 'scripts/qa/fixtures/test-logo.png');
 const FONT = path.join(root, 'public/fonts/tajawal-400-arabic.woff2');
-const chrome = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const chrome = process.env.CHROME_PATH ?? process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 let pass = 0;
@@ -198,13 +198,18 @@ await modal.getByRole('button', { name: /احذف كل شيء/ }).click();
 await op.waitForURL(base + '/admin', { timeout: 15000 });
 const empty = await catalog();
 check(empty.products.length === 0 && empty.categories.length === 0 && !empty.settings.branding, 'store is empty with default branding');
+// تخطيط الهاتف/الحاسوب يُختار بعد أول رسم ثم يُحمَّل جزؤه: ننتظر الكتلة نفسها (حتى 10 ثوانٍ) بدل لحظة networkidle
+const comingSoon = async (page) => {
+  await page.locator('text=نجهّز المجموعة الأولى').first().waitFor({ timeout: 10000 }).catch(() => {});
+  return page.locator('text=نجهّز المجموعة الأولى').count();
+};
 await sp.goto(base + '/', { waitUntil: 'networkidle' });
-check((await sp.locator('text=نجهّز المجموعة الأولى').count()) === 1, 'empty storefront shows the coming-soon block');
+check((await comingSoon(sp)) === 1, 'empty storefront shows the coming-soon block');
 await shot(sp, '10-empty-store');
 const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar', isMobile: true, hasTouch: true });
 const pp = await phone.newPage();
 await pp.goto(base + '/', { waitUntil: 'networkidle' });
-check((await pp.locator('text=نجهّز المجموعة الأولى').count()) === 1, 'empty mobile home shows the coming-soon block');
+check((await comingSoon(pp)) === 1, 'empty mobile home shows the coming-soon block');
 await shot(pp, '11-empty-store-mobile');
 
 // إرجاع المحتوى الافتتاحي حتى يبقى خادم التطوير كما بدأ

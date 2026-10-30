@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check": "tsc --noEmit && node scripts/fonts/build-icon-font.mjs --check && node scripts/qa/dead-classes.mjs",
+    "test": "node --test scripts/qa/unit.test.mjs && node scripts/qa/api-contract.mjs",
     "icons": "node scripts/fonts/build-icon-font.mjs",
     "package": "npm run build && node scripts/deploy/package.mjs",
     "package:aws": "npm run package && node scripts/deploy/aws.mjs",

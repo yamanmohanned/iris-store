@@ -23,8 +23,10 @@ const base = (args.find((a) => /^https?:\/\//.test(a)) ?? '').replace(/\/+$/, ''
 const ownerArg = args.includes('--owner') ? args[args.indexOf('--owner') + 1] : '';
 // منفذ HTTP لفحص التحويل إلى HTTPS (80 على الخادم الحقيقي؛ غيره لنسخة محلية مثل حاويات deploy/aws)
 const httpPort = args.includes('--http-port') ? Number(args[args.indexOf('--http-port') + 1]) : 80;
+// شهادة من جهة إصدار محلية للاختبار (NODE_EXTRA_CA_CERTS): لا يُشترط عمر 14 يوماً للشهادة. لا يُستخدم على النطاق الحقيقي.
+const localCa = args.includes('--local-ca');
 if (!base) {
-  console.error('usage: node scripts/qa/security-scan.mjs <baseUrl> [--owner user:password] [--http-port 80]');
+  console.error('usage: node scripts/qa/security-scan.mjs <baseUrl> [--owner user:password] [--http-port 80] [--local-ca]');
   process.exit(2);
 }
 const [ownerUser, ...pw] = ownerArg ? ownerArg.split(':') : [];
@@ -208,7 +210,9 @@ if (isHttps) {
   check(!info.error && info.authorized, 'شهادة صالحة موثوقة', 'عالٍ', info.error);
   if (!info.error) {
     const days = (new Date(info.cert.valid_to) - Date.now()) / 86400000;
-    check(days > 14, `الشهادة تنتهي بعد ${Math.floor(days)} يوماً (يلزم أكثر من 14)`, 'متوسط');
+    // جهة إصدار محلية للاختبار (Caddy الداخلي في CI) تصدر شهادات لساعات: صلاحية السلسلة والبروتوكول تُفحصان، والمدة وحدها تُتخطى
+    if (localCa) console.log(`• --local-ca: مدة الشهادة (${Math.round(days * 24)} ساعة) لا تُفحص؛ على النطاق الحقيقي يلزم أكثر من 14 يوماً`);
+    else check(days > 14, `الشهادة تنتهي بعد ${Math.floor(days)} يوماً (يلزم أكثر من 14)`, 'متوسط');
     check(['TLSv1.2', 'TLSv1.3'].includes(info.proto), `بروتوكول ${info.proto}`, 'متوسط');
   }
   const plain = await new Promise((resolve) => {
@@ -320,8 +324,8 @@ async function active() {
 
     const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const browser = await chromium.launch({ executablePath: chrome, headless: true });
-    // شهادة من جهة إصدار خاصة (Caddy المحلي في deploy/aws): Node يتحقق منها عبر NODE_EXTRA_CA_CERTS، وChrome لا يقرأ ذلك المتغير
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ar', ignoreHTTPSErrors: Boolean(process.env.NODE_EXTRA_CA_CERTS) });
+    // --local-ca: Node يتحقق من الشهادة عبر NODE_EXTRA_CA_CERTS، وChrome لا يقرأ ذلك المتغير
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ar', ignoreHTTPSErrors: localCa });
     await ctx.addCookies([{ name: 'IRISADMIN', value: session.split('=')[1], url: base }]);
     const dialogs = [];
     const visit = async (path, label, shown = true) => {
