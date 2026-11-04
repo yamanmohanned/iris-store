@@ -238,7 +238,8 @@ export default function HomeHero() {
               <div className="h-[1px] bg-royal-gold/30 w-full" />
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 items-end">
+          {/* أعمدة بعرض ثابت في صف يتوسّط الصفحة: قسمان أو ثلاثة لا تنحاز إلى طرف وتترك نصف الصف فارغاً */}
+          <div className="flex flex-wrap justify-center gap-5 items-end">
             {categories.map((c, i) => {
               const arch = ARCHES[i % ARCHES.length];
               const count = products.filter((p) => p.category === c.slug).length;
@@ -246,7 +247,7 @@ export default function HomeHero() {
                 <Link
                   key={c.slug}
                   to={`/collections/${c.slug}`}
-                  className="group flex flex-col items-center cursor-pointer fade-up-item revealed"
+                  className="group flex flex-col items-center cursor-pointer fade-up-item revealed w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-5rem)/5)]"
                   style={{ transitionDelay: `${60 + (i % 5) * 80}ms` }}
                 >
                   <div

@@ -22,7 +22,12 @@ export default function CollectionPage() {
     }
     const virtual = VIRTUAL_COLLECTIONS[slug];
     if (!virtual) return null;
-    return { ...virtual, items: virtualCollectionItems(slug, visibleProducts), breadcrumb: virtual.title };
+    return {
+      ...virtual,
+      items: virtualCollectionItems(slug, visibleProducts),
+      breadcrumb: virtual.title,
+      emptyHint: slug === 'offers' ? 'لا توجد عروض حالياً — ننشر العروض الجديدة أولاً على إنستغرام' : undefined,
+    };
   }, [slug, visibleCategories, visibleProducts]);
 
   if (!meta) return <NotFoundPage />;
