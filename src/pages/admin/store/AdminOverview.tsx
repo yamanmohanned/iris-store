@@ -97,6 +97,7 @@ export default function AdminOverview() {
     { to: '/admin/instagram', icon: 'photo_library', label: 'الاستيراد من إنستغرام', visible: can('products', 'edit') },
     { to: '/admin/categories', icon: 'category', label: `الأقسام (${catalog.categories.length})`, visible: can('categories') },
     { to: '/admin/products', icon: 'diamond', label: `المنتجات (${catalog.products.length})`, visible: can('products') },
+    { to: '/admin/dashboard', icon: 'monitoring', label: 'لوحة المالك التفصيلية', visible: isOwner },
     { to: '/admin/staff', icon: 'badge', label: 'فريق العمل', visible: isOwner },
     { to: '/admin/settings', icon: 'tune', label: 'الإعدادات', visible: true },
   ].filter((s) => s.visible);
