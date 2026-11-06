@@ -11,17 +11,21 @@
  *   api/data/catalog.seed.json                  الكتالوج الأولي حتى يحفظ المالك كتالوجه
  *   uploads/                                    صور يرفعها المالك
  *
+ * يُنتج ملفين: iris-store-hosting.zip (التثبيت الأول) و iris-store-update.zip (التحديث: بلا api/config.php كي لا تُمسح إعدادات المالك).
+ * وبعد التجميع يفحص الحزمة (verify-package.mjs): لا بيانات تشغيل ولا أسرار، وCSP تطابق index.html.
+ *
  * اختياري (كلها تُكتب في الحزمة، ويمكن فعل الشيء نفسه لاحقاً بتعديل ملف على الاستضافة):
  *   IRIS_SITE_URL=https://example.com   النطاق النهائي → api/config.php ← site_url (روابط الصفحات، خريطة الموقع، فهرسة جوجل)
  *                                       ويفعّل تحويل HTTPS ما لم يكن IRIS_FORCE_HTTPS=0. بدونه يمنع الخادم الفهرسة عمداً.
  *   IRIS_FORCE_HTTPS=1|0                تحويل كل الزيارات إلى HTTPS في .htaccess (يتطلب شهادة SSL تعمل)
  *   IRIS_ADMIN_USER و IRIS_ADMIN_PASSWORD   بيانات دخول المالك في api/config.php مباشرة.
  */
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HSTS, pageHeaders } from './csp.mjs';
+import { verifyPackage } from './verify-package.mjs';
+import { writeZip } from './zip.mjs';
 
 const MIN_PASSWORD = 8;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -120,18 +124,25 @@ const TEXT = /(^|\.)(html|php|ini|json|txt|xml|webmanifest|htaccess|js|css|svg|m
   }
 })(out);
 
-// 5) ملف مضغوط واحد للرفع (tar في ويندوز 10+ ولينكس وماك يدعم zip)
+// 5) ملفان مضغوطان (كاتب ZIP داخلي: صلاحيات 644/755 ومسارات نسبية على أي نظام، انظر zip.mjs)
+//    iris-store-hosting.zip  التثبيت الأول: كل شيء بما فيه api/config.php
+//    iris-store-update.zip   التحديث: نفسه بلا api/config.php، فلا يمسح إعدادات المالك (كلمة المرور الأولى، site_url، notify_email…)
+//    أما api/data/ و uploads/ فلا يحمل أي منهما ملفات بيانات أصلاً (الكتالوج الأولي فقط)، فاستخراجهما فوق موقع حيّ لا يمسّ شيئاً.
 const zip = path.join(releaseDir, 'iris-store-hosting.zip');
+const updateZip = path.join(releaseDir, 'iris-store-update.zip');
 fs.rmSync(zip, { force: true });
-try {
-  if (process.platform === 'win32') {
-    // tar المدمج في ويندوز (bsdtar) وليس tar الخاص بـ Git Bash
-    const tar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
-    execFileSync(fs.existsSync(tar) ? tar : 'tar', ['-a', '-c', '-f', zip, '-C', out, '.'], { stdio: 'inherit' });
-  } else execFileSync('zip', ['-r', '-q', zip, '.'], { cwd: out, stdio: 'inherit' });
-} catch {
-  console.warn('! تعذر إنشاء ملف zip؛ ارفع محتوى المجلد release/hosting مباشرة.');
+fs.rmSync(updateZip, { force: true });
+writeZip(zip, out);
+writeZip(updateZip, out, { exclude: ['api/config.php'] });
+
+// 6) فحص الحزمة نفسها: لا بيانات تشغيل ولا أسرار، CSP مطابقة، صلاحيات صحيحة، حزمة التحديث بلا config.php
+const problems = verifyPackage({ dir: out, zip, updateZip, allowPassword: Boolean(pass) });
+if (problems.length) {
+  console.error(`✗ فحص الحزمة فشل (${problems.length}):`);
+  for (const p of problems) console.error('  - ' + p);
+  process.exit(1);
 }
+console.log('✓ فحص الحزمة: لا بيانات تشغيل ولا أسرار، CSP مطابقة، صلاحيات 644/755');
 
 const size = (p) => {
   let total = 0;
@@ -140,7 +151,8 @@ const size = (p) => {
   return total;
 };
 console.log(`✓ الحزمة جاهزة: ${path.relative(root, out)} (${(size(out) / 1048576).toFixed(1)} MB)`);
-if (fs.existsSync(zip)) console.log(`✓ الملف المضغوط: ${path.relative(root, zip)} (${(fs.statSync(zip).size / 1048576).toFixed(1)} MB)`);
+console.log(`✓ التثبيت الأول: ${path.relative(root, zip)} (${(fs.statSync(zip).size / 1048576).toFixed(1)} MB)`);
+console.log(`✓ التحديث (بلا config.php): ${path.relative(root, updateZip)} (${(fs.statSync(updateZip).size / 1048576).toFixed(1)} MB)`);
 if (!pass) console.log('! تذكير: غيّر admin_password في api/config.php قبل أول دخول (انظر DEPLOY.md).');
 if (siteUrl) console.log(`✓ النطاق: ${siteUrl}${forceHttps ? ' (تحويل HTTPS مفعّل — لا ترفع الحزمة قبل أن تعمل شهادة SSL)' : ''}`);
 else console.log('! بلا IRIS_SITE_URL: الحزمة للتجربة فقط، ويمنع الخادم فهرستها في جوجل. للإطلاق: IRIS_SITE_URL=https://نطاقك npm run package');

@@ -171,3 +171,58 @@ test('تحليلات المالك تُحسب من الطلبات الفعلية 
   ]);
   assert.deepEqual([st.out, st.low, st.hidden, st.visible, st.pieces, st.valueAtPrice], [1, 1, 1, 2, 12, 9000]);
 });
+
+test('حزمة الاستضافة: ZIP بصلاحيات 644/755 ومسارات نسبية، وحزمة التحديث بلا config.php', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { listZip, readZipEntry, writeZip } = await import('../deploy/zip.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iris-zip-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'api/data'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.htaccess'), 'Options -Indexes\n');
+    fs.writeFileSync(path.join(dir, 'api/config.php'), '<?php return array("admin_password" => "CHANGE-ME");\n'.repeat(20));
+    fs.writeFileSync(path.join(dir, 'api/data/catalog.seed.json'), '{"é":"عربي"}');
+    const full = path.join(dir, 'full.zip');
+    const update = path.join(dir, 'update.zip');
+    writeZip(full, dir, { exclude: ['full.zip', 'update.zip'] });
+    writeZip(update, dir, { exclude: ['full.zip', 'update.zip', 'api/config.php'] });
+    const names = listZip(full).map((e) => e.name);
+    assert.deepEqual(names, ['.htaccess', 'api/', 'api/config.php', 'api/data/', 'api/data/catalog.seed.json']);
+    assert.ok(!listZip(update).some((e) => e.name === 'api/config.php'), 'حزمة التحديث لا تحمل config.php');
+    for (const e of listZip(full)) assert.equal(e.mode, e.name.endsWith('/') ? 0o040755 : 0o100644, `صلاحيات ${e.name}`);
+    assert.equal(readZipEntry(full, 'api/data/catalog.seed.json').toString('utf8'), '{"é":"عربي"}');
+    assert.match(readZipEntry(full, 'api/config.php').toString('utf8'), /CHANGE-ME/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('فحص الحزمة يكشف بيانات التشغيل وكلمات المرور الحقيقية والأسرار', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { verifyPackage } = await import('../deploy/verify-package.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iris-pkg-'));
+  try {
+    const put = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.writeFileSync(path.join(dir, rel), text);
+    };
+    // قيم وهمية تُركَّب هنا كي لا يحسبها فحص الأسرار في CI أسراراً حقيقية
+    const fakePassword = ['Hunter2', 'real', 'pass'].join('-');
+    const fakeAwsKey = 'AKIA' + 'ABCDEFGHIJKLMNOP';
+    put('api/config.php', `<?php\nif (!defined('IRIS_API')) exit;\nreturn array('admin_password' => '${fakePassword}', 'notify_email' => 'owner@example.com');\n`);
+    put('api/data/orders.php', '<?php exit; ?>{"orders":[{"customer":{"phone":"07701234567"}}]}');
+    put('uploads/2026/11/ab.jpg', 'x');
+    put('assets/app.js', `const t = "${fakeAwsKey}";`);
+    const problems = verifyPackage({ dir, zip: path.join(dir, 'none.zip'), updateZip: path.join(dir, 'none2.zip') }).join('\n');
+    assert.match(problems, /بيانات تشغيل داخل الحزمة: api\/data\/orders\.php/);
+    assert.match(problems, /ملف مرفوع داخل الحزمة: uploads\/2026\/11\/ab\.jpg/);
+    assert.match(problems, /admin_password ليس 'CHANGE-ME'/);
+    assert.match(problems, /notify_email غير فارغ/);
+    assert.match(problems, /مفتاح AWS داخل assets\/app\.js/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

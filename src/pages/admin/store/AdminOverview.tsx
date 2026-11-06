@@ -124,6 +124,11 @@ export default function AdminOverview() {
           </details>
         </Notice>
       )}
+      {isOwner && admin?.runtime && admin.runtime.phpFix === 'ok' && (
+        <p className="mb-5 font-label-sm text-label-sm text-muted-rosewood">
+          نسخة PHP على الاستضافة: <span dir="ltr" className="tabular-nums">{admin.runtime.php}</span> — فيها إصلاح PHP2Shell. تحقق منها بعد كل تحديث للموقع (قد يعيدها التحديث إلى نسخة الحساب الافتراضية).
+        </p>
+      )}
       {online && source === 'seed' && can('products', 'edit') && (
         <Notice className="mb-5">
           المتجر يعرض المحتوى الافتتاحي (أول منتجات إنستغرام). عدّلها أو احذفها من{' '}
