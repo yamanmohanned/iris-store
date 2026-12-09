@@ -13,6 +13,7 @@ Arabic (RTL) accessories shop for Baghdad with an owner admin panel. React 19 + 
 | Owner handover sheet (Arabic) | [docs/HANDOVER-AR.md](docs/HANDOVER-AR.md) |
 | Day-to-day hosting manual (Arabic) | [DEPLOY.md](DEPLOY.md) |
 | Netlify preview (not for production) | [NETLIFY.md](NETLIFY.md) |
+| Node.js / NestJS backend (alternative to the PHP backend; PHP stays the reference) | [backend/README.md](backend/README.md), reports in [docs/migration/](docs/migration/MIGRATION_REPORT.md) |
 
 ## Install and run locally
 

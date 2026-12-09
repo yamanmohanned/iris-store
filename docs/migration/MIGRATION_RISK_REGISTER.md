@@ -1,0 +1,23 @@
+# Migration risk register
+
+Likelihood/Impact: L/M/H. "Status" is updated as the migration proceeds (final values at the bottom of `MIGRATION_REPORT.md`).
+
+| ID | Risk | L | I | Mitigation | Status |
+|---|---|---|---|---|---|
+| R-01 | **No SQL DB exists**, so the brief's "preserve schema" cannot be applied literally; a naive Prisma/SQL rewrite would be a redesign and a data migration | H | H | Keep the JSON document model and file format behind a `DocumentStore` port (ADR-002); no data conversion needed; SQL adapter possible later | Mitigated |
+| R-02 | Existing hosting is cPanel/Apache/PHP; running Node needs "Setup Node.js App" (Passenger), a VPS, or the AWS container | H | H | Provide Dockerfile + compose, PM2/systemd notes, Passenger note; **cannot be verified on Namecheap from here** | Open — Dockerfile/compose/Passenger notes written but never built or deployed |
+| R-03 | bcrypt hashes written by PHP (`$2y$`) must verify in Node, and new hashes must verify in PHP for rollback | M | H | `bcryptjs` verifies `$2y$`; new hashes are written with the `$2y$` prefix; test uses the PHP-manual vector | Mitigated: Node verifies the PHP `$2y$` vector; PHP verifying Node-written hashes not run (no PHP) |
+| R-04 | Argon2 hashes in `config.php` (`$argon2…`) are accepted by PHP | L | M | Not supported in Node build (no native dep); startup refuses with a clear message; owner uses bcrypt or plain text | Documented limitation |
+| R-05 | PHP native sessions are not portable; all admins are signed out at cutover | H | L | Documented in cutover steps; sessions in the new store are random 192-bit tokens hashed at rest | Accepted |
+| R-06 | PHP used a global `flock`; Node must not interleave read-modify-write of the same documents | M | H | Single in-process async mutex around every mutating operation; **must run one process** (no cluster/replicas on the same data dir) | Mitigated; constraint documented |
+| R-07 | Rate-limit state was file-persisted; in-memory limiter resets on restart | M | L | Same sliding-window semantics; documented; restart is rare and limits are abuse-brakes, not authentication | Accepted |
+| R-08 | Behavioural drift while re-implementing ~2,300 PHP lines (validators, messages, status codes) | M | H | Port line-by-line; run the repo's HTTP contract suite (`scripts/qa/api-contract.mjs`) and browser flows against the NestJS server; add backend unit/integration tests | Mitigated: repo contract 111/0, security-scan 107/0, seo-check 155+175/0, 3 browser flows pass; no side-by-side PHP run |
+| R-09 | PHP-specific features (`runtime.php`, PHP2Shell warning, `.user.ini`, `php_flag`) have no Node meaning | L | L | Omitted; UI treats `runtime` as optional; Node security posture covered separately in `SECURITY_REPORT.md` | Closed |
+| R-10 | Apache duties (rewrites, headers/CSP, cache, noindex paths, upload sandbox, blocking dotfiles) must move into the Node app | M | H | Reimplemented in `StaticModule`/middleware using the repo's own `scripts/deploy/csp.mjs` header builder so CSP hashes stay in sync | Mitigated (tested); 3 gaps found by the repo scripts and fixed (robots shadowing, compression, body-type gate) |
+| R-11 | `mail()` has no Node equivalent; SMTP credentials are required | M | L | Optional SMTP (nodemailer) via env; disabled when unset; **not verifiable without credentials** | Blocked by external dependency (credentials) |
+| R-12 | Instagram Graph API needs a real token; cannot be exercised end-to-end here | M | M | Logic ported and tested against a fake Graph server (same fixture as the repo's dev fake); live call unverified | Partially verified |
+| R-13 | Upload size on Node: multer buffering large videos in memory | L | M | Disk storage / streaming to temp file with hard limits (40 MiB) | Mitigated |
+| R-14 | Dependency supply-chain / version drift (Nest 12, Express 5, TS) | M | M | Lockfile, `npm audit` in CI, pinned majors; TypeScript 7 is not accepted by NestJS tooling peers, backend pins TS 5.9 | Mitigated |
+| R-15 | Two backends (`server/core` TS and PHP) already existed; adding a third increases drift | M | M | PHP stays the reference; the NestJS backend is intended to replace both (Netlify/dev server can keep using `server/core` until retired); contract suite runs against all | Open (follow-up: retire `server/core`) |
+| R-16 | Data loss during cutover | L | H | Mandatory backup step; no destructive operation in the code paths used for adoption; rollback = restart PHP on same directory | Mitigated by procedure; never rehearsed on a real data copy |
+| R-17 | `trusted_ip_header` semantic behind proxies (Caddy/Cloudflare) | M | M | `TRUSTED_IP_HEADER` env (single named header, IP-validated) + Express `trust proxy` kept **off** by default | Mitigated |
