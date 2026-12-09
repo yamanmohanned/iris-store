@@ -12,6 +12,8 @@ process.env.NODE_ENV = 'test';
 
 export const OWNER = 'owner';
 export const OWNER_PASS = 'Garnet-Sky-71';
+/** Fixture password for staff accounts created in tests (temp directories only; never a real credential). */
+export const STAFF_PASS = 'Maple-Door-4821';
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 export const INDEX_HTML = `<!doctype html>

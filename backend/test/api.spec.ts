@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import request from 'supertest';
-import { big, Client, FAKE_JPG, OWNER, OWNER_PASS, PNG, startApp, validCustomer, WOFF2, type Harness } from './support/harness.js';
+import { big, Client, FAKE_JPG, OWNER, OWNER_PASS, PNG, startApp, validCustomer, WOFF2, type Harness, STAFF_PASS } from './support/harness.js';
 
 let h: Harness;
 before(async () => {
@@ -249,12 +249,12 @@ describe('staff accounts and permissions', () => {
   test('staff are limited to their sections; suspension ends their sessions', async () => {
     const o = await owner('10.6.0.1');
     const created = await o.call('POST', 'users/save', {
-      body: { user: { username: 'Sara', name: 'سارة', title: 'مبيعات', password: 'Maple-Door-4821', permissions: { orders: 'view', products: 'none', categories: 'none', settings: 'none' } } },
+      body: { user: { username: 'Sara', name: 'سارة', title: 'مبيعات', password: STAFF_PASS, permissions: { orders: 'view', products: 'none', categories: 'none', settings: 'none' } } },
     });
     assert.equal(created.status, 200, JSON.stringify(created.data));
     assert.equal(JSON.stringify(created.data).includes('hash'), false);
     const sara = new Client(h, '10.6.0.2');
-    assert.equal((await sara.login('sara', 'Maple-Door-4821')).status, 200);
+    assert.equal((await sara.login('sara', STAFF_PASS)).status, 200);
     assert.equal((await sara.call('GET', 'orders')).status, 200);
     assert.equal((await sara.call('POST', 'orders/status', { body: { id: 1055, status: 'confirmed' } })).status, 403);
     assert.equal((await sara.call('GET', 'users')).status, 403);
@@ -265,24 +265,24 @@ describe('staff accounts and permissions', () => {
     const id = (created.data.users as any[]).find((u) => u.username === 'sara').id;
     await o.call('POST', 'users/save', { body: { user: { id, username: 'sara', name: 'سارة', title: 'مبيعات', active: false, permissions: { orders: 'view' } } } });
     assert.equal((await sara.call('GET', 'orders')).status, 401);
-    assert.equal((await new Client(h, '10.6.0.3').login('sara', 'Maple-Door-4821')).status, 403); // suspended: told so, as in PHP
+    assert.equal((await new Client(h, '10.6.0.3').login('sara', STAFF_PASS)).status, 403); // suspended: told so, as in PHP
   });
 
   test('owner username reserved; weak passwords and duplicate usernames refused', async () => {
     const o = await owner('10.6.1.1');
     const save = (b: Record<string, unknown>) => o.call('POST', 'users/save', { body: { user: { name: 'موظف', title: '', permissions: {}, ...b } } });
-    assert.equal((await save({ username: OWNER, password: 'Maple-Door-4821' })).status, 400);
+    assert.equal((await save({ username: OWNER, password: STAFF_PASS })).status, 400);
     assert.equal((await save({ username: 'weakling', password: 'abc' })).status, 400);
-    assert.equal((await save({ username: 'dupe', password: 'Maple-Door-4821' })).status, 200);
-    assert.equal((await save({ username: 'dupe', password: 'Maple-Door-4821' })).status, 400);
+    assert.equal((await save({ username: 'dupe', password: STAFF_PASS })).status, 200);
+    assert.equal((await save({ username: 'dupe', password: STAFF_PASS })).status, 400);
   });
 
   test('deleting staff kills their sessions', async () => {
     const o = await owner('10.6.2.1');
-    const r = await o.call('POST', 'users/save', { body: { user: { username: 'temp', name: 'مؤقت', title: '', password: 'Maple-Door-4821', permissions: { orders: 'view' } } } });
+    const r = await o.call('POST', 'users/save', { body: { user: { username: 'temp', name: 'مؤقت', title: '', password: STAFF_PASS, permissions: { orders: 'view' } } } });
     const id = (r.data.users as any[]).find((u) => u.username === 'temp').id;
     const t = new Client(h, '10.6.2.2');
-    assert.equal((await t.login('temp', 'Maple-Door-4821')).status, 200);
+    assert.equal((await t.login('temp', STAFF_PASS)).status, 200);
     assert.equal((await o.call('POST', 'users/delete', { body: { id } })).status, 200);
     assert.equal((await t.call('GET', 'orders')).status, 401);
   });

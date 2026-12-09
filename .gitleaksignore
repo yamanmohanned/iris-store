@@ -1,0 +1,9 @@
+# Test-fixture password used against throwaway temp directories in backend/test (not a credential).
+# It was inline in commit 63e37c3 (pushed, so history is not rewritten); later commits use a constant
+# in backend/test/support/harness.ts instead. One fingerprint per finding: commit:file:rule:line.
+63e37c3aab1e540a847090a014365e2efbcd25a0:backend/test/security.spec.ts:generic-api-key:286
+63e37c3aab1e540a847090a014365e2efbcd25a0:backend/test/api.spec.ts:generic-api-key:252
+63e37c3aab1e540a847090a014365e2efbcd25a0:backend/test/api.spec.ts:generic-api-key:274
+63e37c3aab1e540a847090a014365e2efbcd25a0:backend/test/api.spec.ts:generic-api-key:276
+63e37c3aab1e540a847090a014365e2efbcd25a0:backend/test/api.spec.ts:generic-api-key:277
+63e37c3aab1e540a847090a014365e2efbcd25a0:backend/test/api.spec.ts:generic-api-key:282

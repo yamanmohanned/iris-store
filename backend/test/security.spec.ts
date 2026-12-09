@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import request from 'supertest';
 import { contentSecurityPolicy } from '../src/static/page-headers.js';
 import { fakeInstagram } from './support/fake-instagram.js';
-import { Client, INDEX_HTML, OWNER, OWNER_PASS, repoRoot, startApp } from './support/harness.js';
+import { Client, INDEX_HTML, OWNER, OWNER_PASS, repoRoot, startApp, STAFF_PASS } from './support/harness.js';
 
 describe('login throttling', () => {
   test('brute force from one IP → 429, and the right password is refused while locked out', async () => {
@@ -283,11 +283,11 @@ test('owner password is never present in any stored document', async () => {
   try {
     const o = new Client(h, '10.40.0.1');
     await o.login();
-    await o.call('POST', 'users/save', { body: { user: { username: 'zed', name: 'زيد', title: '', password: 'Maple-Door-4821', permissions: {} } } });
+    await o.call('POST', 'users/save', { body: { user: { username: 'zed', name: 'زيد', title: '', password: STAFF_PASS, permissions: {} } } });
     for (const f of fs.readdirSync(h.config.dataDir).filter((f) => f.endsWith('.php'))) {
       const raw = fs.readFileSync(path.join(h.config.dataDir, f), 'utf8');
       assert.equal(raw.includes(OWNER_PASS), false, f);
-      assert.equal(raw.includes('Maple-Door-4821'), false, f);
+      assert.equal(raw.includes(STAFF_PASS), false, f);
     }
     const users = fs.readFileSync(path.join(h.config.dataDir, 'users.php'), 'utf8');
     assert.match(users, /"hash": "\$2[aby]\$/);
