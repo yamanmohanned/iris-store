@@ -37,7 +37,7 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/repo:ro" --entrypoint sh
           zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
-          -c "git config --global --add safe.directory '*' && gitleaks git /repo --log-opts=HEAD --redact --no-banner"
+          -c "git config --global --add safe.directory '*' && gitleaks git /repo --log-opts=HEAD --redact --no-banner --verbose --gitleaks-ignore-path /repo/.gitleaksignore"
       - name: Types, icon font, dead CSS
         run: npm run check
       - name: Unit tests and API contract (TypeScript core, in-process)
@@ -78,3 +78,27 @@ jobs:
         run: npm run package:aws
       - name: HTTPS contract, security scan, purchase and owner flows, route sweep, SEO (production and staging)
         run: node scripts/qa/aws-stack.mjs
+
+  backend-nestjs:
+    name: NestJS backend (typecheck, tests, contract)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+      - name: Unit and integration tests
+        run: npm test
+      - name: Repository API contract against the NestJS server
+        run: npm run contract

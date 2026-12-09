@@ -1,0 +1,11 @@
+node_modules
+backend/node_modules
+dist
+backend/dist
+.git
+.claude
+release
+backend/storage
+backend/storage-dev
+.env
+backend/.env

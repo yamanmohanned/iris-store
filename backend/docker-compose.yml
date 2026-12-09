@@ -1,0 +1,16 @@
+# From the repository root:  docker compose -f backend/docker-compose.yml up --build
+# Put the real values in backend/.env (copy .env.example). Data lives in the named volume `iris-data`.
+services:
+  iris-store:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"   # publish behind your reverse proxy / TLS terminator
+    volumes:
+      - iris-data:/data
+    restart: unless-stopped
+    # One replica only: rate limits live in memory and writes are serialised in-process.
+volumes:
+  iris-data:
