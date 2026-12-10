@@ -15,12 +15,12 @@ interface NavItem {
   end?: boolean;
 }
 
-/** روابط الترويسة: الرئيسية + أقسام المالك (أول 6 بترتيبه) + العروض. */
+/** روابط الترويسة: الرئيسية + أقسام المالك (أول 8 بترتيبه) + العروض. */
 function useStoreNav(): NavItem[] {
   const { visibleCategories } = useCatalog();
   return [
     { to: '/', label: 'الرئيسية', end: true },
-    ...visibleCategories.slice(0, 6).map((c) => ({ to: `/collections/${c.slug}`, label: c.name })),
+    ...visibleCategories.slice(0, 8).map((c) => ({ to: `/collections/${c.slug}`, label: c.name })),
     { to: '/collections/offers', label: 'العروض' },
   ];
 }
@@ -97,7 +97,7 @@ export function StoreHeader() {
               aria-label="القائمة"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(!menuOpen)}
-              className={cn(iconBtn, 'lg:hidden')}
+              className={cn(iconBtn, 'xl:hidden')}
             >
               <Icon name={menuOpen ? 'close' : 'menu'} className="text-[22px] leading-none" />
             </button>
@@ -110,7 +110,7 @@ export function StoreHeader() {
             </Link>
           </div>
 
-          <nav className="hidden items-center justify-center gap-7 lg:flex lg:gap-8" aria-label="التنقل الرئيسي">
+          <nav className="hidden items-center justify-center gap-5 xl:flex" aria-label="التنقل الرئيسي">
             {nav.map((item) => (
               <NavLink
                 key={item.to}
@@ -118,7 +118,7 @@ export function StoreHeader() {
                 end={item.end ?? false}
                 className={({ isActive }) =>
                   cn(
-                    'relative py-1.5 font-label-lg text-label-lg transition-colors',
+                    'relative whitespace-nowrap py-1.5 font-label-lg text-label-lg transition-colors',
                     transparent
                       ? isActive
                         ? 'font-semibold text-imperial-burgundy'
@@ -164,7 +164,7 @@ export function StoreHeader() {
         {transparent && <div className="h-px w-full bg-gradient-to-r from-transparent via-royal-gold/45 to-transparent opacity-0" />}
 
         {menuOpen && (
-          <div className="border-t border-royal-gold/30 bg-crown-burgundy lg:hidden">
+          <div className="border-t border-royal-gold/30 bg-crown-burgundy xl:hidden">
             <nav className="mx-auto flex max-w-[1440px] flex-col px-6 py-3" aria-label="قائمة الموبايل">
               {nav.map((item) => (
                 <NavLink

@@ -131,7 +131,8 @@ export default function HomeHero() {
           <div className="lg:col-span-5 flex flex-col items-center justify-center relative" id="hero-image-zone">
             <div className="relative w-full max-w-[420px]">
               <div className="absolute -inset-2 bg-champagne-gold/30 rounded-t-[190px] rounded-b-[24px] blur-sm -z-10" />
-              <div className="curtain-reveal relative w-full h-[510px] rounded-t-[180px] rounded-b-2xl overflow-hidden bg-wine-night shadow-[0_20px_48px_rgba(42,3,13,0.18)]">
+              {/* بلا ستارة كشف: الصورة الرئيسية يجب أن تظهر فور تحميلها، حتى لو تأخر السكربت أو توقفت الحركة */}
+              <div className="relative w-full h-[510px] rounded-t-[180px] rounded-b-2xl overflow-hidden bg-wine-night shadow-[0_20px_48px_rgba(42,3,13,0.18)]">
                 <div className="absolute inset-0 rounded-t-[180px] rounded-b-2xl shadow-[inset_0_0_0_1px_rgba(201,162,75,0.45)] pointer-events-none z-20" />
                 <div className="absolute top-6 right-6 text-champagne-gold/80 text-[10px] z-20 select-none">◆</div>
                 <div className="absolute top-6 left-6 text-champagne-gold/80 text-[10px] z-20 select-none">◆</div>
