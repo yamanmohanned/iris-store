@@ -17,7 +17,7 @@ const SERVICE_LINKS = [
 
 export function StoreFooter() {
   const { visibleCategories } = useCatalog();
-  const shopLinks = visibleCategories.slice(0, 7).map((c) => ({ to: `/collections/${c.slug}`, label: c.name }));
+  const shopLinks = visibleCategories.slice(0, 8).map((c) => ({ to: `/collections/${c.slug}`, label: c.name }));
   const contact = useContactLinks();
   const whatsapp = contact.whatsapp('مرحباً آيريس، لدي استفسار');
 
