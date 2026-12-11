@@ -172,7 +172,9 @@ function iris_http_get($url, $sink, $maxBytes, $timeout)
         $ok = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $location = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch); // منذ PHP 8.0 لا أثر له، وفي 8.5 يُعدّ تنبيه deprecated
+        }
         if ($fh) {
             fclose($fh);
         }

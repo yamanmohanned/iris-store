@@ -28,7 +28,7 @@ const MOCKUPS = new Set(['/welcome', '/notifications', '/chat', '/offline', '/sy
 const UNKNOWN_RECORDS = new Set(['/order-success/1054', '/404']);
 const isMockup = (route) => MOCKUPS.has(route) || UNKNOWN_RECORDS.has(route) || (route.startsWith('/admin/') && !REAL_ADMIN.includes(route) && route !== '/admin/login');
 // صفحات الإدارة الحقيقية (الباقي في المانيفست شاشات وهمية)
-const REAL_ADMIN = ['/admin', '/admin/orders', '/admin/products', '/admin/products/new', '/admin/categories', '/admin/instagram', '/admin/staff', '/admin/settings', '/admin/settings/store', '/admin/settings/branding', '/admin/settings/account', '/admin/settings/instagram', '/admin/settings/reset'];
+const REAL_ADMIN = ['/admin', '/admin/orders', '/admin/products', '/admin/products/new', '/admin/categories', '/admin/instagram', '/admin/staff', '/admin/dashboard', '/admin/customers', '/admin/inventory', '/admin/settings','/admin/settings/store', '/admin/settings/branding', '/admin/settings/account', '/admin/settings/instagram', '/admin/settings/reset'];
 
 // المسارات المطلوبة بدون تكرار: (المسار، هاتف؟، إدارة؟، متوقع 404؟)
 const seen = new Set();

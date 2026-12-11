@@ -53,11 +53,33 @@ function iris_fail($message, $status = 400)
     iris_json(array('ok' => false, 'error' => $message), $status);
 }
 
+/**
+ * إعدادات api/config.php. حزمة «التحديث» لا تحتوي هذا الملف عمداً حتى لا تمسح إعدادات المالك؛ لو رُفعت على استضافة جديدة
+ * بالخطأ فالمتجر يعمل بقيم آمنة (بلا كلمة مرور للمالك وبلا فهرسة) و?r=health يُظهر "config":false، ولا ينهار.
+ */
+function iris_config_exists()
+{
+    return is_file(__DIR__ . '/config.php');
+}
+
 function iris_config()
 {
     static $config = null;
     if ($config === null) {
-        $config = require __DIR__ . '/config.php';
+        if (iris_config_exists()) {
+            $config = require __DIR__ . '/config.php';
+        } else {
+            $config = array(
+                'admin_username' => 'owner',
+                'admin_password' => 'CHANGE-ME',
+                'admin_name' => 'مالك المتجر',
+                'site_url' => '',
+                'trusted_ip_header' => '',
+                'notify_email' => '',
+                'shipping_fee' => 5000,
+                'free_shipping_threshold' => 50000,
+            );
+        }
     }
     return $config;
 }
@@ -91,7 +113,7 @@ function iris_bootstrap()
         @mkdir(IRIS_DATA_DIR, 0755, true);
     }
     if (!is_dir(IRIS_DATA_DIR) || !is_writable(IRIS_DATA_DIR)) {
-        iris_fail('مجلد البيانات api/data غير قابل للكتابة. اضبط صلاحياته على 755 من مدير الملفات.', 500);
+        iris_fail('مجلد البيانات api/data غير قابل للكتابة. اضبط صلاحياته على 755 من مدير الملفات (وإن بقي الخطأ فجرّب 775).', 500);
     }
 }
 

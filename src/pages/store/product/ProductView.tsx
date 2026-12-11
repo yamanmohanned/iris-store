@@ -104,7 +104,6 @@ export function ProductView({ product: p }: { product: Product }) {
     window.setTimeout(() => setCopied(false), 1600);
   };
 
-  const pieceNo = p.sku.replace(/\D/g, '').replace(/^0+/, '') || p.sku;
   const waRaw = `مرحباً آيريس، أود طلب ${p.shortName} (${p.sku})`;
   const shown = gallery[Math.min(index, gallery.length - 1)];
 
@@ -345,9 +344,8 @@ export function ProductView({ product: p }: { product: Product }) {
               <div className="flex flex-col gap-space-xs">
                 <h1 className="font-headline-xl text-headline-xl leading-tight text-warm-ink">{p.name}</h1>
                 <div className="flex items-center justify-between pt-1 text-muted-rosewood">
-                  <div className="flex items-center gap-space-sm font-mono text-body-sm">
-                    <span className="font-semibold text-warm-ink">القطعة: {pieceNo}</span> <span className="text-royal-gold/40">·</span>{' '}
-                    <span>SKU: {p.sku}</span>
+                  <div className="font-mono text-body-sm">
+                    رقم القطعة: <span className="font-semibold text-warm-ink">{p.sku}</span>
                   </div>
                   <button
                     type="button"

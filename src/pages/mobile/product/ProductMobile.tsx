@@ -344,7 +344,7 @@ function ProductMobileView({ product: p }: { product: Product }) {
           {[
             { icon: 'local_shipping', title: 'التوصيل لجميع المحافظات', text: shippingLine },
             { icon: 'payments', title: 'الدفع عند الاستلام', text: 'ادفعي نقداً بعد معاينة القطعة' },
-            { icon: 'autorenew', title: 'استبدال خلال 7 أيام', text: 'بحالتها الأصلية مع العلبة والشهادة' },
+            { icon: 'autorenew', title: 'استبدال خلال 7 أيام', text: 'بحالتها الأصلية ومع تغليفها' },
           ].map((f) => (
             <div key={f.icon} className="flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blush-surface text-imperial-burgundy">
@@ -382,7 +382,7 @@ function ProductMobileView({ product: p }: { product: Product }) {
           </AccordionItem>
           <AccordionItem id="ship" icon="local_shipping" title="التوصيل والاستبدال">
             <p>نوصل الطلبات إلى جميع المحافظات خلال 1–4 أيام عمل، والدفع نقداً عند الاستلام.</p>
-            <p>الاستبدال متاح خلال 7 أيام من الاستلام إذا كانت القطعة بحالتها الأصلية مع العلبة والشهادة.</p>
+            <p>الاستبدال متاح خلال 7 أيام من الاستلام إذا كانت القطعة بحالتها الأصلية ومع تغليفها.</p>
           </AccordionItem>
         </section>
 

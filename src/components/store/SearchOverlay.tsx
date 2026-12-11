@@ -132,7 +132,7 @@ export function SearchOverlay() {
               <div className="flex items-center gap-1.5 text-antique-gold">
                 <span className="text-[10px] leading-none">◆</span>
                 <span className="font-label-sm text-label-sm text-muted-rosewood">
-                  الرقم الظاهر على القطعة يساعدك في الوصول المباشر إلى تفاصيلها الفنية وشهادة الاعتماد.
+                  ابحثي باسم القطعة أو برقمها الظاهر في صفحتها للوصول إليها مباشرة.
                 </span>
               </div>
               <div className="hidden items-center gap-2 font-label-sm text-label-sm text-muted-rosewood/80 sm:flex">
