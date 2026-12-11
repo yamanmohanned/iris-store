@@ -161,14 +161,14 @@ export default function HomeMiddle() {
                   <Icon name="arrow_back" className="text-[18px]" />
                 </Link>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="flex flex-wrap justify-center gap-6">
                 {offers.map((p) => {
                   const pct = Math.round(((p.oldPrice! - p.price) / p.oldPrice!) * 100);
                   const liked = wishlist.has(p.id);
                   return (
                     <div
                       key={p.id}
-                      className="group relative rounded-2xl bg-wine-night border border-royal-gold/30 p-4 flex flex-col justify-between transition-all duration-300 hover:border-royal-gold/70 hover:shadow-[0_16px_40px_rgba(42,3,13,0.4)] fade-up-item"
+                      className="group relative rounded-2xl bg-wine-night border border-royal-gold/30 p-4 flex flex-col justify-between transition-all duration-300 hover:border-royal-gold/70 hover:shadow-[0_16px_40px_rgba(42,3,13,0.4)] fade-up-item w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]"
                     >
                       <div>
                         <div className="relative w-full aspect-[4/5] rounded-t-xl rounded-b-lg overflow-hidden bg-deep-oxblood">
@@ -238,9 +238,9 @@ export default function HomeMiddle() {
               <h2 className="font-headline-xl text-headline-xl font-bold text-ivory-canvas">قطعنا بالفيديو</h2>
               <p className="mt-3 font-body-md text-body-md text-rose-mist/80">فيديوهات قصيرة من القطع نفسها.</p>
             </div>
-            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+            <div className="flex flex-wrap justify-center gap-6">
               {withVideo.slice(0, 4).map((p) => (
-                <Link key={p.id} to={`/products/${p.slug}`} className="group block fade-up-item">
+                <Link key={p.id} to={`/products/${p.slug}`} className="group block fade-up-item w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]">
                   <div className="relative aspect-[3/4] overflow-hidden rounded-t-[90px] rounded-b-2xl border border-royal-gold/35 bg-deep-oxblood">
                     <video
                       src={p.videos![0]}

@@ -213,7 +213,7 @@ export default function HomeBottom() {
                     <div className="flex items-baseline justify-between mb-1">
                       <h3 className="font-headline-sm text-headline-sm text-primary font-bold">اختر قطعتك</h3>
                       <span className="font-label-sm text-label-sm font-semibold text-royal-gold bg-blush-surface px-2.5 py-0.5 rounded-full">
-                        خطوة ٠١
+                        خطوة 1
                       </span>
                     </div>
                     <p className="font-body-md text-body-md text-on-surface-variant">
@@ -229,7 +229,7 @@ export default function HomeBottom() {
                     <div className="flex items-baseline justify-between mb-1">
                       <h3 className="font-headline-sm text-headline-sm text-primary font-bold">اطلب عبر الموقع أو واتساب أو إنستغرام</h3>
                       <span className="font-label-sm text-label-sm font-semibold text-royal-gold bg-blush-surface px-2.5 py-0.5 rounded-full">
-                        خطوة ٠٢
+                        خطوة 2
                       </span>
                     </div>
                     <p className="font-body-md text-body-md text-on-surface-variant">
@@ -245,7 +245,7 @@ export default function HomeBottom() {
                     <div className="flex items-baseline justify-between mb-1">
                       <h3 className="font-headline-sm text-headline-sm text-primary font-bold">نؤكد طلبك معك</h3>
                       <span className="font-label-sm text-label-sm font-semibold text-royal-gold bg-blush-surface px-2.5 py-0.5 rounded-full">
-                        خطوة ٠٣
+                        خطوة 3
                       </span>
                     </div>
                     <p className="font-body-md text-body-md text-on-surface-variant">نتصل بكِ لتأكيد الطلب والمقاس وعنوان التوصيل.</p>
@@ -259,7 +259,7 @@ export default function HomeBottom() {
                     <div className="flex items-baseline justify-between mb-1">
                       <h3 className="font-headline-sm text-headline-sm text-primary font-bold">يصلك الطلب إلى باب بيتك</h3>
                       <span className="font-label-sm text-label-sm font-semibold text-royal-gold bg-blush-surface px-2.5 py-0.5 rounded-full">
-                        خطوة ٠٤
+                        خطوة 4
                       </span>
                     </div>
                     <p className="font-body-md text-body-md text-on-surface-variant">توصيل لجميع المحافظات، والدفع عند الاستلام.</p>
