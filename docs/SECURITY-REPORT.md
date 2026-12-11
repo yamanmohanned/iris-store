@@ -77,7 +77,7 @@ Severity: **High** blocks launch, **Medium** fix before launch, **Low** document
 | R-04 | Orders and phone numbers are plain files (`api/data/orders.php`), protected by `.htaccess`, a PHP guard line and `Require all denied`. | Strong host-account password + 2FA; private backups. |
 | R-05 | `mail()` deliverability depends on the host. | Orders are always in the admin list. |
 | R-06 | `style-src 'unsafe-inline'` (React inline styles). | Scripts are locked (no `unsafe-inline`/`unsafe-eval`; boot script by hash). |
-| R-07 | Runtime-tested on Apache 2.4 with PHP 8.3.36 (and, before the follow-up, PHP 8.5.11). Not executed on PHP 7.x or LiteSpeed. | PHP ≥ 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12; run the live-safe scripts on the real host. |
+| R-07 | Runtime-tested on Apache 2.4 with PHP 8.3.36, and the API contract on the PHP 8.4.27 and 8.5.12 built-in server (§8). Not executed on PHP 7.x or LiteSpeed (R-20). | PHP ≥ 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12; run the live-safe scripts on the real host. |
 | R-08 | TLS checks run only against an https address. | Run `security-scan.mjs https://<domain>` once SSL is on. |
 | R-09 | Development-only npm advisories exist (not shipped). | Not in the deployed package. |
 | R-10 | The request-type gate is defence in depth, not authentication: a client can fake a session cookie string to pass it. | The vulnerable code is the engine; only an updated PHP removes the risk. |
@@ -211,3 +211,41 @@ Not verified: anything on a real AWS account (stack creation, certificates from 
 2. **Enable Dependabot alerts and security updates**: Settings → Code security. `.github/dependabot.yml` adds weekly version updates once merged.
 3. **Delete or review `claude/nifty-turing-csz4ep`** (F-34) and the other stale `claude/*` branches if no longer needed.
 4. **AWS**: everything in [`AWS-DEPLOYMENT.md`](AWS-DEPLOYMENT.md) §2–§6, starting with a `Stage=staging` stack. No AWS resource was created during this work.
+
+## 8. Final cPanel / PHP 8.3+ hardening pass (2026-11-06)
+
+Scope: the production package for Namecheap shared hosting (cPanel), re-audited end to end on the final tree. The AWS deployment was not changed (two small PHP changes in `server/api` are shared with its container: see F-36 and F-39).
+
+### Findings and fixes
+
+| ID | Sev. | Finding | Status |
+| --- | --- | --- | --- |
+| F-36 | Medium | **Updating overwrote the owner's settings.** The only package carried `api/config.php`, and File Manager's Extract has no «skip existing». Extracting a new package over a live shop reset `site_url` (indexing silently off), `notify_email`, `trusted_ip_header` (rate limits seeing one address behind Cloudflare) and the first-login password. The old instruction «skip these three files» cannot be followed in File Manager. | Fixed: `npm run package` now also writes `release/iris-store-update.zip` = the same site **without** `api/config.php`. `api/data/` and `uploads/` carry no data files in either zip. Tested: update zip extracted over a live copy (10 orders, changed owner password, staff account, uploaded image, changed settings) → 27 data/config files **byte-identical** (SHA-256), every function still works. A missing `config.php` no longer crashes the site: safe defaults (no password, no indexing) and `?r=health` shows `"config":false`. |
+| F-37 | Medium | **Package permissions and paths.** The Windows `tar` wrote entries as `./path` with mode 666. Some cPanel extractors honour stored modes, and a world-writable `.php` file or folder is rejected with a 500 by suPHP/LiteSpeed strict mode. | Fixed: own dependency-free ZIP writer (`scripts/deploy/zip.mjs`): relative paths, UTF-8 names, files 644, folders 755, on any OS. Verified by an independent reader (Python `zipfile.testzip`) and by extraction with `unzip` in a Linux container. |
+| F-38 | Medium | **PHP selection lost on install/update.** cPanel normally stores the chosen PHP version as lines in `public_html/.htaccess`; extracting a package replaces that file, silently returning the site to the account's default PHP (possibly unpatched or old). The earlier instruction chose PHP *before* extracting. | Fixed in the procedure (select PHP **after** extracting, and after every update) and in the product: the admin home now shows the running PHP version to the owner (a grey line when patched; the red PHP2Shell notice when not), so a regression is visible at once. |
+| F-39 | Low | `curl_close()` is deprecated in PHP 8.5 (no effect since 8.0). | Fixed: only called below PHP 8.0. Contract run on 8.5.12: no warnings or deprecations in the log. |
+| F-40 | Low | «api/data not writable» told the owner only «755»; on hosts where PHP runs as another user that is not enough. | Message and docs now say «try 775 if it persists» (tested: root-owned files with PHP as www-data → clear message; 775/777 fixes it). |
+| F-41 | Info | **The package could not prove it was clean.** | New `scripts/deploy/verify-package.mjs`, run by every `npm run package` (and `npm run package:verify`): fails on runtime data (orders, sessions, uploads, backups), `.env`/`.git`/source maps/logs, a password other than `CHANGE-ME` or a non-empty `notify_email` in `config.php`, keys and tokens (AWS, GitHub, Slack, Instagram, private keys, the dev/test passwords), CRLF in PHP/`.htaccess`, a CSP that does not match the boot-script hash in `index.html`, unsafe zip paths or modes, a zip that differs from the folder, or an update zip that contains `config.php`. Unit-tested with a deliberately dirty package. |
+
+### Verified (executed on the final package, extracted from the zip into a fresh Linux volume, PHP as a non-root user)
+
+| Area | Result |
+| --- | --- |
+| PHP syntax | `php -l` on every `server/api` file under 8.3.36, 8.4.27 and 8.5.12: clean |
+| API contract over HTTP | **111 passed** on Apache 2.4.69 + mod_php 8.3.36, **111** on the PHP 8.4.27 server and **111** on 8.5.12; no Warning/Deprecated/Notice lines in any PHP log |
+| Security scan, passive / with owner (uploads, cookies, stored XSS) | **71 / 108 passed**, 0 failed |
+| Customer purchase flow (desktop + mobile), owner flow, photo scanner, SEO check, route sweep (87 routes, 42 admin) | all passed; sweep «all routes clean» |
+| Direct file access | `api/config.php`, `lib.php`, `inc/*`, `api/data/*`, `.lock`, backups, `seo-pages.json`, `.user.ini`, `.htaccess`, `uploads/.htaccess`: **403/404** with `.htaccess` active **and with `.htaccess` ignored** (`AllowOverride None`): `config.php`, `lib.php` and `inc/*` answer 403 from the `IRIS_API` guard, data files 404 from the PHP guard line, bodies empty |
+| Uploads | content sniffing (no SVG/HTML/PHP), random names, `uploads/.htaccess` denies scripts, `nosniff`, sandbox CSP; a PHP file posted without a session cookie is refused before PHP |
+| Domain build (`IRIS_SITE_URL=https://…`) | `http://` → 301 to `https://` keeping path and query; `www`/other host → 301 to the canonical address; canonical and `og:url` correct; `robots.txt` has `Sitemap:`; admin, cart and API answer `noindex`; urlencoded POST refused |
+| Backup and restore | archive of `api/data` + `uploads` + `config.php` restored onto a brand-new install: orders (tracking by number + phone), settings, products, staff, the **changed** owner password and the uploaded image all back; catalog restored by copying a `backups/catalog-….php` file over `catalog.php`; owner password recovery by deleting `auth.php` |
+| Permissions | extracted as the PHP user: no group/world-writable file or folder; extracted as another user: clear «not writable» message, fixed by 775/777 |
+
+### Residual risks added by this pass
+
+| ID | Risk | Mitigation |
+| --- | --- | --- |
+| R-20 | **Not run on a real Namecheap account**: LiteSpeed Enterprise, CloudLinux CageFS and the host's web firewall were not available. Every directive in `.htaccess` is standard Apache syntax (optional ones inside `IfModule`), but only the first launch proves the stack. | Run the live-safe scripts (runbook §2) against the staging address first; if a firewall rule blocks uploads, ask support to whitelist that rule for the domain. |
+| R-21 | The package contains the text `demo1234` in JavaScript chunks: the list of refused passwords, and the browser-only demo (`demoApi`), which is not reachable in a PHP build (`VITE_DEMO` unset). It is not a credential of the shop. | None needed; `verify-package` deliberately does not treat it as a secret. |
+| R-22 | Backups are manual (monthly download) unless the plan includes host backups; backups contain customers' phone numbers and the Instagram token. Orders placed after the last backup are lost if the account is lost. | Runbook Q5; keep downloads private; enable the host's backups too. |
+| R-23 | PHP errors go to the host's default `error_log` (inside `api/`, where `.htaccess` denies it). | Denied by `api/.htaccess`; checked: `/api/error_log` answers 403. |

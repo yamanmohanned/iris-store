@@ -64,6 +64,14 @@ export function AdminSidebar({ open = false, onClose }: { open?: boolean; onClos
       ],
     },
     {
+      title: 'التحليلات',
+      items: [
+        { to: '/admin/dashboard', label: 'لوحة المالك التفصيلية', icon: 'monitoring', visible: isOwner },
+        { to: '/admin/customers', label: 'الزبائن', icon: 'groups', visible: isOwner },
+        { to: '/admin/inventory', label: 'المخزون', icon: 'inventory_2', visible: isOwner },
+      ],
+    },
+    {
       title: 'الإدارة',
       items: [
         { to: '/admin/staff', label: 'فريق العمل', icon: 'badge', visible: isOwner },

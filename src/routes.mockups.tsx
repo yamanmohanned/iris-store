@@ -24,10 +24,9 @@ export function mockupRoutes(): MockupRoutes {
   const ReturnItems = lazy(() => import('@/pages/mobile/returns/ReturnItems'));
   const ReturnRequestDesktop = lazy(() => import('@/pages/store/returns/ReturnRequestDesktop'));
   const MaintenancePage = lazy(() => import('@/pages/store/system/MaintenancePage'));
-  const OwnerDashboard = lazy(() => import('@/pages/admin/dashboard/OwnerDashboard'));
+  // لوحة المالك والزبائن والمخزون صارت صفحات فعلية ببيانات المتجر (pages/admin/analytics) فلا نسخة وهمية لها هنا
   const EmployeeDashboard = lazy(() => import('@/pages/admin/dashboard/EmployeeDashboard'));
   const ReturnProcessing = lazy(() => import('@/pages/admin/orders/ReturnProcessing'));
-  const InventoryOverview = lazy(() => import('@/pages/admin/inventory/InventoryOverview'));
   const StockMovements = lazy(() => import('@/pages/admin/inventory/StockMovements'));
   const StockAdjustment = lazy(() => import('@/pages/admin/inventory/StockAdjustment'));
   const StockCount = lazy(() => import('@/pages/admin/inventory/StockCount'));
@@ -35,7 +34,6 @@ export function mockupRoutes(): MockupRoutes {
   const NewPurchase = lazy(() => import('@/pages/admin/purchasing/NewPurchase'));
   const SuppliersList = lazy(() => import('@/pages/admin/suppliers/SuppliersList'));
   const SupplierProfile = lazy(() => import('@/pages/admin/suppliers/SupplierProfile'));
-  const CustomersList = lazy(() => import('@/pages/admin/customers/CustomersList'));
   const CustomerProfile = lazy(() => import('@/pages/admin/customers/CustomerProfile'));
   const UnifiedInbox = lazy(() => import('@/pages/admin/inbox/UnifiedInbox'));
   const PaymentsBalances = lazy(() => import('@/pages/admin/finance/PaymentsBalances'));
@@ -68,17 +66,14 @@ export function mockupRoutes(): MockupRoutes {
     ],
     admin: (
       [
-        ['dashboard', <OwnerDashboard />],
         ['employee', <EmployeeDashboard />],
         ['returns/:returnId', <ReturnProcessing />],
-        ['inventory', <InventoryOverview />],
         ['inventory/movements', <StockMovements />],
         ['inventory/adjust', <StockAdjustment />],
         ['purchases', <PurchasingBatches />],
         ['purchases/new', <NewPurchase />],
         ['suppliers', <SuppliersList />],
         ['suppliers/:supplierId', <SupplierProfile />],
-        ['customers', <CustomersList />],
         ['customers/:customerId', <CustomerProfile />],
         ['inbox', <UnifiedInbox />],
         ['payments', <PaymentsBalances />],

@@ -78,6 +78,8 @@ function route_health()
         'uploads' => is_dir(iris_uploads_dir()) ? is_writable(iris_uploads_dir()) : is_writable(dirname(iris_uploads_dir())),
         'catalog' => is_file(iris_data_path('catalog')) ? 'owner' : 'seed',
         'passwordSet' => iris_password_configured(),
+        // false = api/config.php غير موجود (رُفعت حزمة التحديث على استضافة جديدة): انسخ config.php من حزمة التثبيت
+        'config' => iris_config_exists(),
         'instagram' => iris_http_available(),
         'limits' => iris_upload_limits(),
         // النطاق المعتمد للفهرسة (api/config.php ← site_url): فارغ = الفهرسة متوقفة عمداً

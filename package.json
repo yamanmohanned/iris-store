@@ -14,6 +14,7 @@
     "test": "node --test scripts/qa/unit.test.mjs && node scripts/qa/api-contract.mjs",
     "icons": "node scripts/fonts/build-icon-font.mjs",
     "package": "npm run build && node scripts/deploy/package.mjs",
+    "package:verify": "node scripts/deploy/verify-package.mjs",
     "package:aws": "npm run package && node scripts/deploy/aws.mjs",
     "build:demo": "npm run check && vite build --mode demo",
     "build:netlify": "npm run check && vite build --mode netlify && node scripts/deploy/netlify.mjs"

@@ -57,6 +57,10 @@ const BrandingSettings = lazy(() => import('@/pages/admin/store/settings/Brandin
 const AccountSettings = lazy(() => import('@/pages/admin/store/settings/AccountSettings'));
 const InstagramSettings = lazy(() => import('@/pages/admin/store/settings/InstagramSettings'));
 const ResetSettings = lazy(() => import('@/pages/admin/store/settings/ResetSettings'));
+// تحليلات المالك: أرقام فعلية من الطلبات والكتالوج (lib/analytics.ts)
+const OwnerAnalytics = lazy(() => import('@/pages/admin/analytics/OwnerAnalytics'));
+const CustomersInsights = lazy(() => import('@/pages/admin/analytics/CustomersInsights'));
+const InventoryInsights = lazy(() => import('@/pages/admin/analytics/InventoryInsights'));
 
 /** السلة: تصميم «ممتلئة» أو «فارغة» بحسب المحتوى. */
 function CartRoute() {
@@ -115,6 +119,9 @@ const admin: RouteObject[] = [
   { path: 'products/new', element: guard(<ProductEditor />, 'products', 'edit') },
   { path: 'products/:productId', element: guard(<ProductEditor />, 'products') },
   { path: 'instagram', element: guard(<InstagramImport />, 'products', 'edit') },
+  { path: 'dashboard', element: ownerOnly(<OwnerAnalytics />) },
+  { path: 'customers', element: ownerOnly(<CustomersInsights />) },
+  { path: 'inventory', element: ownerOnly(<InventoryInsights />) },
   { path: 'staff', element: ownerOnly(<StaffAdmin />) },
   {
     path: 'settings',
