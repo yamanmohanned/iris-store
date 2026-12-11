@@ -44,7 +44,7 @@ Neither contains customer data, orders, uploads, sessions or a password. `api/co
 | PHP extensions | Nothing beyond the defaults: the code uses core PHP only (`json`, `session`, `pcre`, `hash`, `filter`, `standard`). Keep **mbstring**, **curl** and **openssl** ticked (Arabic string length; Instagram import). `gd` and `fileinfo` are not used. Order e-mails use PHP `mail()` (optional). |
 | Web server | Apache or LiteSpeed reading `.htaccess` (`AllowOverride All`): `mod_rewrite`, `mod_headers`, `mod_mime` required; `mod_setenvif` and `mod_deflate` recommended. |
 | Location | The **root of a domain** (`public_html` of the primary domain, or the document root of an add-on domain), never a sub-folder. |
-| SSL | Free AutoSSL in cPanel → **SSL/TLS Status**, for the domain and `www`. |
+| SSL | A certificate for the domain and `www`. Namecheap shared hosting does **not** use cPanel AutoSSL: it issues its own certificate (free for the first year, then a paid renewal) through the **Namecheap SSL** plugin in cPanel. Other cPanel hosts usually offer free AutoSSL. |
 | Permissions | Folders 755, files 644. `api/data` and `uploads` must be writable by PHP: on cPanel PHP runs as the account user, so the extracted defaults work. If `?r=health` says `"writable":false`, set those two folders to 775. |
 | Upload limits | `api/.user.ini` raises them to 42 MB (videos). If the host's PHP options override it, set `upload_max_filesize` ≥ 42M and `post_max_size` ≥ 48M in Select PHP Version → Options. |
 | Outbound HTTPS | Only needed for the Instagram import. |
@@ -63,7 +63,7 @@ Neither contains customer data, orders, uploads, sessions or a password. `api/co
 ### Q3. Go live (domain, SSL, indexing)
 
 1. Point the domain at the hosting: at Namecheap, Domain List → **Manage** → Nameservers → **Namecheap Web Hosting DNS** (for a domain registered elsewhere use the nameservers Namecheap gives for the hosting). It is the account's primary domain, so no cPanel step is needed; an extra domain is added in cPanel → Domains with the document root `public_html`.
-2. cPanel → **SSL/TLS Status** → **Run AutoSSL**. Wait until the domain **and** `www` show a valid certificate and `https://domain` opens without a warning.
+2. Namecheap: cPanel → **Namecheap SSL** → check that the certificate is installed (it is normally issued by itself once the domain points at the hosting). Other cPanel hosts: **SSL/TLS Status** → **Run AutoSSL**. Wait until the domain **and** `www` show a valid certificate and `https://domain` opens without a warning. Put the renewal date in the owner's calendar.
 3. Edit `api/config.php`: `'site_url' => 'https://yourdomain.com'` (exactly what customers type; no trailing slash).
 4. Edit `.htaccess` (File Manager → Edit): remove the leading `# ` from the three lines under «تحويل كل الزيارات إلى HTTPS». **Only after step 2 works**, or the site will not open.
 5. Check: `http://yourdomain.com` redirects to `https://`; `https://www.yourdomain.com` redirects to the address in `site_url`; `?r=health` shows that `siteUrl`; `/robots.txt` has a `Sitemap:` line and no bare `Disallow: /`; `/sitemap.xml` lists the visible products. Then §7 (Google Search Console).
@@ -199,7 +199,7 @@ Write nothing secret in chat, email or this repository.
 4. Folder permissions: `api/data` and `uploads` must be writable (755 on most hosts).
 5. Open `https://<temporary-url>/api/index.php?r=health`. Expect `"ok":true`, `"writable":true`, `"uploads":true`, `"passwordSet":true`, `"config":true` and `"siteUrl":""`. (`"config":false` means `api/config.php` is missing: the update package was used on a new host; copy `api/config.php` from the first-install package.) The PHP version is not shown here; the owner sees it on the admin home page after login: a grey line with the version when it is patched, a red notice when it is not.
 6. Open `https://<temporary-url>/robots.txt`. Expect `Disallow: /`: indexing is deliberately off until `site_url` is set.
-7. Log in at `/admin`. **If a red notice about PHP2Shell appears on the home page, stop: ask the host to update PHP (the notice contains a ready message) before going further.** Then in **Settings** set WhatsApp, Instagram, delivery fee, branding. Decide the starting catalog: keep the starter products (5 visible, 2 drafts) or run **Settings → Reset → blank**.
+7. Log in at `/admin`. **If a red notice about PHP2Shell appears on the home page, stop: ask the host to update PHP (the notice contains a ready message) before going further.** Then in **Settings** set WhatsApp, Instagram, delivery fee, branding. Decide the starting catalog: keep the starter products (15 visible, 2 drafts) or run **Settings → Reset → blank**.
 8. Run the live-safe checks from the developer machine:
 
    ```bash
