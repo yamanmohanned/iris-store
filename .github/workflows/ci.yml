@@ -77,6 +77,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Allow Chrome's sandbox on Ubuntu 24.04 runners
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: pnpm run build
       - name: End-to-end (storefront, checkout, admin, PostgreSQL state)
         run: pnpm run test:e2e
