@@ -132,6 +132,11 @@ jobs:
           curl -fsS -o /dev/null http://localhost/
           curl -fsS -o /dev/null http://localhost/robots.txt
           test "$(curl -s -o /dev/null -w '%{http_code}' -X TRACE http://localhost/)" = 405
+      # a wrongly owned volume only shows on a real stack: the API must be able to store uploaded pictures
+      - name: The API can write to the uploads volume
+        run: >-
+          docker compose exec -T api node -e
+          "const fs=require('node:fs');fs.writeFileSync('/data/uploads/.ci','ok');fs.unlinkSync('/data/uploads/.ci')"
       - name: Passive security scan and SEO check against the containers
         run: |
           node scripts/qa/security-scan.mjs --base http://localhost

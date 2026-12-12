@@ -36,10 +36,9 @@ services:
 
   # one-shot: apply database migrations, then put the starter catalog into an empty database
   migrate:
+    # the image the `api` service builds: only one service builds it, two builds of one tag can collide
     image: iris-api:latest
-    build:
-      context: .
-      dockerfile: infrastructure/docker/api.Dockerfile
+    pull_policy: never
     restart: 'no'
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
