@@ -33,12 +33,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Dependency audit (high and above)
         run: pnpm audit --audit-level=high
-      # HEAD only: gitleaks reads every ref (--all) by default, which would include unrelated fetched branches
+      # HEAD only: gitleaks reads every ref (--all) by default, which would include unrelated fetched branches.
+      # The log shows rule, place and fingerprint of a finding, never the value or the commit author.
+      # A verified false positive is listed by fingerprint in .gitleaksignore.
       - name: Secret scan (this branch's history, values redacted)
-        run: >-
-          docker run --rm -v "$PWD:/repo:ro" --entrypoint sh
-          zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
-          -c "git config --global --add safe.directory '*' && gitleaks git /repo --log-opts=HEAD --redact --no-banner"
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD:/repo:ro" --entrypoint sh \
+            zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            -c "git config --global --add safe.directory '*' && gitleaks git /repo --log-opts=HEAD --redact --no-banner --report-format=json --report-path=/dev/stdout" \
+            | jq -r '.[] | "\(.RuleID)  \(.File):\(.StartLine)  \(.Fingerprint)"'
       - name: Formatting
         run: pnpm run format:check
       - name: Lint

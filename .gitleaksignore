@@ -1,0 +1,17 @@
+# Verified false positives of the secret scan: fingerprints (commit:file:rule:line) of made-up values in tests and examples.
+# None of these is used by any real installation. A fingerprint matches only that line of that commit, so nothing new is hidden.
+
+# test accounts and test-only secrets of the integration and migration tests
+e32cb55faef26e965c4a565975fa4b861a04da4e:apps/api/test/auth-staff.test.ts:generic-api-key:244
+e32cb55faef26e965c4a565975fa4b861a04da4e:apps/api/test/harness.ts:generic-api-key:18
+e32cb55faef26e965c4a565975fa4b861a04da4e:apps/api/test/harness.ts:generic-api-key:119
+e32cb55faef26e965c4a565975fa4b861a04da4e:scripts/migration/migration.test.mjs:generic-api-key:22
+e32cb55faef26e965c4a565975fa4b861a04da4e:scripts/migration/migration.test.mjs:generic-api-key:110
+e32cb55faef26e965c4a565975fa4b861a04da4e:scripts/migration/migration.test.mjs:generic-api-key:231
+
+# example request identifiers (random-looking UUIDs, not credentials)
+e32cb55faef26e965c4a565975fa4b861a04da4e:apps/api/test/orders.test.ts:generic-api-key:191
+e32cb55faef26e965c4a565975fa4b861a04da4e:docs/API-DOCUMENTATION.md:generic-api-key:36
+
+# the name of a browser storage key
+e32cb55faef26e965c4a565975fa4b861a04da4e:apps/web/src/state/orders.tsx:generic-api-key:20
