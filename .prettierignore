@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.data
+coverage
+pnpm-lock.yaml
+*.tsbuildinfo
+next-env.d.ts
+packages/database/src/generated
+apps/web/public
+apps/web/tsconfig.json
+prisma/migrations

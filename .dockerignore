@@ -1,0 +1,26 @@
+# Build context hygiene: nothing secret or local ever enters an image layer.
+.git
+.github
+.claude
+.env
+.env.*
+!.env.example
+.data
+backups
+uploads
+**/node_modules
+**/dist
+**/.next
+**/*.tsbuildinfo
+**/coverage
+**/test-results
+**/playwright-report
+packages/database/src/generated
+docs
+scripts/*
+!scripts/migration
+scripts/migration/*
+!scripts/migration/import-legacy.mjs
+*.md
+docker-compose*.yml
+infrastructure

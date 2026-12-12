@@ -1,0 +1,33 @@
+# Reverse proxy and automatic HTTPS (Let's Encrypt). SITE_ADDRESS is the domain, e.g. shop.example.com.
+# For a local trial use SITE_ADDRESS=:80 (plain HTTP, no certificate).
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# only the methods the store uses; TRACE and friends never reach the application
+	@badmethod not method GET HEAD POST PUT PATCH DELETE OPTIONS
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	# product videos are up to 40 MB
+	request_body {
+		max_size 45MB
+	}
+
+	# `route` keeps the written order (Caddy would otherwise sort `respond` after the proxies)
+	route {
+		respond @badmethod 405
+		# the API and the uploaded files go straight to the API container
+		reverse_proxy /api/* api:4000
+		reverse_proxy /uploads/* api:4000
+		# everything else is the Next.js storefront and admin panel
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

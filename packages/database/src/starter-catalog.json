@@ -1,0 +1,528 @@
+{
+  "categories": [
+    {
+      "slug": "couple-sets",
+      "name": "تطقيمات ثنائي",
+      "title": "تطقيمات ثنائي",
+      "description": "خواتم وتطقيمات متطابقة لشخصين، هدية تجمع بينكما.",
+      "image": "/images/instagram/couple-rings-set.jpg",
+      "unit": "سيت"
+    },
+    {
+      "slug": "necklaces",
+      "name": "كلايد بناتية",
+      "title": "كلايد بناتية",
+      "description": "قلائد ناعمة بطلاء ثابت باللونين الذهبي والفضي، بتصاميم تحمل معنى: أمنيات وذكريات وقمر وبجعة.",
+      "image": "/images/instagram/necklace-four-hearts.jpg",
+      "unit": "قطعة"
+    },
+    {
+      "slug": "friends-sets",
+      "name": "تطقيم صديقات",
+      "title": "تطقيم صديقات",
+      "description": "قطع متشابهة بألوان مختلفة لكِ ولصديقاتكِ.",
+      "image": "/images/instagram/friends-hearts.jpg",
+      "unit": "قطعة"
+    },
+    {
+      "slug": "bracelets",
+      "name": "سوارات بناتية",
+      "title": "سوارات بناتية",
+      "description": "سوارات ناعمة بدلايات وزهور للإطلالة اليومية.",
+      "image": "/images/instagram/bracelet-pandora-blue.jpg",
+      "unit": "قطعة"
+    },
+    {
+      "slug": "men",
+      "name": "رجالي",
+      "title": "رجالي",
+      "description": "أساور رجالية بتصاميم بسيطة.",
+      "image": "/images/instagram/men-hematite.jpg",
+      "unit": "قطعة"
+    },
+    {
+      "slug": "medals",
+      "name": "ميداليات",
+      "title": "ميداليات",
+      "description": "ميداليات للحقائب والمفاتيح.",
+      "image": "/images/instagram/medal-pearl-bow.jpg",
+      "unit": "قطعة"
+    },
+    {
+      "slug": "gothic",
+      "name": "كوثك",
+      "title": "كوثك",
+      "description": "إكسسوارات بطابع كوثك باللونين الأسود والفضي.",
+      "image": "/images/instagram/gothic-necklace.jpg",
+      "unit": "قطعة"
+    },
+    {
+      "slug": "watches",
+      "name": "ساعات",
+      "title": "ساعات",
+      "description": "ساعات يدوية بتصميم فنتج.",
+      "image": "/images/instagram/watch-vintage.jpg",
+      "unit": "قطعة"
+    },
+    {
+      "slug": "rings",
+      "name": "الخواتم",
+      "title": "الخواتم",
+      "description": "خواتم بتصاميم بسيطة وأنيقة.",
+      "image": "/images/ring-solitaire-arch.jpg",
+      "unit": "قطعة",
+      "hidden": true
+    },
+    {
+      "slug": "earrings",
+      "name": "الأقراط",
+      "title": "الأقراط",
+      "description": "أقراط وحلقان تكمل إطلالتكِ.",
+      "image": "/images/earrings-pearl-marble.jpg",
+      "unit": "قطعة",
+      "hidden": true
+    },
+    {
+      "slug": "gifts",
+      "name": "الهدايا",
+      "title": "الهدايا",
+      "description": "قطع مختارة لتكون هدية جميلة لمن تحبين.",
+      "image": "/images/gift-box-opening.jpg",
+      "unit": "قطعة",
+      "hidden": true
+    }
+  ],
+  "products": [
+    {
+      "id": "ig-wish-1111",
+      "slug": "wish-necklace-11-11",
+      "sku": "IR-1111",
+      "name": "قلادة الأمنيات 11:11",
+      "shortName": "قلادة الأمنيات 11:11",
+      "category": "necklaces",
+      "summary": "دلاية صغيرة برقم الأمنيات 11:11 على سلسلة ناعمة باللون الذهبي.",
+      "metal": "معدن بطلاء ذهبي ثابت",
+      "price": 8000,
+      "stock": 5,
+      "image": "/images/instagram/wish-11-11-box.jpg",
+      "gallery": ["/images/instagram/wish-11-11-box.jpg", "/images/instagram/wish-11-11-poster.jpg"],
+      "videos": ["/images/instagram/wish-11-11.mp4"],
+      "swatches": ["gold"],
+      "tags": ["قلادة", "11:11", "أمنيات"],
+      "source": "ig:DecPLGKCEsk",
+      "sourceUrl": "https://www.instagram.com/p/DecPLGKCEsk/",
+      "content": {
+        "description": [
+          "الساعة 11:11 لحظة يتمنى فيها كثيرون أمنية؛ هذه القلادة تحملها معكِ كل يوم في دلاية مستطيلة صغيرة على سلسلة ناعمة.",
+          "متوفرة باللون الذهبي بطلاء ثابت، وتناسب الإطلالة اليومية وتصلح هدية لطيفة."
+        ],
+        "specs": [
+          {
+            "label": "الخامة",
+            "value": "معدن بطلاء ذهبي ثابت"
+          },
+          {
+            "label": "اللون",
+            "value": "ذهبي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ig-swan",
+      "slug": "swan-necklace",
+      "sku": "IR-SWAN",
+      "name": "قلادة البجعة",
+      "shortName": "قلادة البجعة",
+      "category": "necklaces",
+      "summary": "دلاية بجعة مرصّعة بفصوص وردية على سلسلة ذهبية اللون.",
+      "metal": "ستانلس ستيل بطلاء ثابت",
+      "price": 8000,
+      "stock": 5,
+      "image": "/images/instagram/swan-box.jpg",
+      "gallery": ["/images/instagram/swan-box.jpg", "/images/instagram/swan-poster.jpg"],
+      "videos": ["/images/instagram/swan.mp4"],
+      "swatches": ["gold"],
+      "tags": ["قلادة", "بجعة"],
+      "source": "ig:DeSCkQLiGyB",
+      "sourceUrl": "https://www.instagram.com/p/DeSCkQLiGyB/",
+      "content": {
+        "description": [
+          "بجعة صغيرة تلمع بفصوص وردية ناعمة، تتدلى من سلسلة رفيعة باللون الذهبي.",
+          "مصنوعة من الستانلس ستيل بطلاء ثابت، لتبقى جميلة مع الاستخدام اليومي."
+        ],
+        "specs": [
+          {
+            "label": "الخامة",
+            "value": "ستانلس ستيل بطلاء ثابت"
+          },
+          {
+            "label": "اللون",
+            "value": "ذهبي مع فصوص وردية"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ig-moon",
+      "slug": "moon-necklace-i-love-you",
+      "sku": "IR-MOON",
+      "name": "قلادة القمر — «أحبك» بمئة لغة",
+      "shortName": "قلادة القمر",
+      "category": "necklaces",
+      "summary": "هلال مرصّع وفي وسطه حجر صغير يُظهر عبارة «أحبك» بمئة لغة.",
+      "metal": "ستانلس ستيل مقاوم للصدأ",
+      "price": 8000,
+      "stock": 5,
+      "image": "/images/instagram/moon-box.jpg",
+      "gallery": ["/images/instagram/moon-box.jpg"],
+      "swatches": ["gold"],
+      "tags": ["قلادة", "قمر", "هدية"],
+      "source": "ig:DeM2JlNsZf0",
+      "sourceUrl": "https://www.instagram.com/reel/DeM2JlNsZf0/",
+      "content": {
+        "description": [
+          "هلال صغير مرصّع، وفي وسطه حجر دائري؛ قرّبيه من العين أو من ضوء الهاتف لتظهر عبارة «أحبك» مكتوبة بمئة لغة.",
+          "مصنوعة من الستانلس ستيل المقاوم للصدأ، وتصلح هدية تحمل رسالة."
+        ],
+        "specs": [
+          {
+            "label": "الخامة",
+            "value": "ستانلس ستيل مقاوم للصدأ"
+          },
+          {
+            "label": "اللون",
+            "value": "ذهبي"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ig-memories",
+      "slug": "memories-locket-necklace",
+      "sku": "IR-LOCKET",
+      "name": "قلادة الذكريات (قلب يُفتح لصورة)",
+      "shortName": "قلادة الذكريات",
+      "category": "necklaces",
+      "summary": "قلب منقوش يُفتح لتضعي فيه صورة من تحبين.",
+      "metal": "ستانلس ستيل بطلاء ثابت",
+      "price": 6000,
+      "stock": 5,
+      "image": "/images/instagram/memories-locket-closed.jpg",
+      "gallery": ["/images/instagram/memories-locket-closed.jpg", "/images/instagram/memories-locket-open.jpg"],
+      "swatches": ["silver", "gold"],
+      "tags": ["قلادة", "قلب", "صورة"],
+      "source": "ig:DeXViPGRfX6",
+      "sourceUrl": "https://www.instagram.com/reel/DeXViPGRfX6/",
+      "content": {
+        "description": [
+          "قلب منقوش يُفتح من المنتصف لتحتفظي بداخله بصورة صغيرة لمن تحبين.",
+          "متوفرة باللونين الفضي والذهبي، والسعر حسب الموديل من 6,000 إلى 8,000 دينار؛ اكتبي الموديل الذي تريدينه في ملاحظات الطلب."
+        ],
+        "specs": [
+          {
+            "label": "الخامة",
+            "value": "ستانلس ستيل بطلاء ثابت"
+          },
+          {
+            "label": "الألوان",
+            "value": "فضي، ذهبي"
+          },
+          {
+            "label": "السعر",
+            "value": "من 6,000 إلى 8,000 د.ع حسب الموديل"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ig-couple-set",
+      "slug": "couple-rings-set",
+      "sku": "IR-COUPLE",
+      "name": "تطقيم خواتم كبلز",
+      "shortName": "تطقيم خواتم كبلز",
+      "category": "couple-sets",
+      "summary": "سيت خواتم متطابقة لشخصين بطلاء ثابت — السعر للسيت كاملاً.",
+      "metal": "معدن بطلاء ثابت",
+      "price": 12000,
+      "stock": 5,
+      "image": "/images/instagram/couple-rings-set.jpg",
+      "gallery": ["/images/instagram/couple-rings-set.jpg"],
+      "swatches": ["silver"],
+      "tags": ["كبلز", "خواتم", "هدية"],
+      "source": "ig:DaLcrgsDaS6",
+      "sourceUrl": "https://www.instagram.com/p/DaLcrgsDaS6/",
+      "content": {
+        "description": [
+          "خاتمان متناسقان لشخصين بطلاء ثابت، يأتيان معاً كسيت واحد.",
+          "اكتبي التصميم الذي اخترتِه من الصورة في ملاحظات الطلب، ونتواصل معكِ لتأكيد المقاسات."
+        ],
+        "specs": [
+          {
+            "label": "الخامة",
+            "value": "معدن بطلاء ثابت"
+          },
+          {
+            "label": "السعر",
+            "value": "للسيت (خاتمان)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ig-couple-night",
+      "slug": "couple-rings-could-be-us",
+      "sku": "IR-COUPLE-2",
+      "name": "خواتم كبلز — Could be us",
+      "shortName": "خواتم كبلز (2)",
+      "category": "couple-sets",
+      "summary": "خواتم متطابقة لشخصين.",
+      "metal": "",
+      "price": 0,
+      "stock": 5,
+      "image": "/images/instagram/couple-rings-night.jpg",
+      "gallery": ["/images/instagram/couple-rings-night.jpg"],
+      "hidden": true,
+      "source": "ig:Dee02iotFUZ",
+      "sourceUrl": "https://www.instagram.com/reel/Dee02iotFUZ/",
+      "content": {
+        "description": ["مسودة مستوردة من إنستغرام بلا سعر في المنشور — أكملي السعر والوصف ثم أظهريها للزوار."],
+        "specs": []
+      }
+    },
+    {
+      "id": "ig-couple-cafe",
+      "slug": "couple-rings-me-and-you",
+      "sku": "IR-COUPLE-3",
+      "name": "خواتم كبلز — Me & you",
+      "shortName": "خواتم كبلز (3)",
+      "category": "couple-sets",
+      "summary": "خواتم متطابقة لشخصين.",
+      "metal": "",
+      "price": 0,
+      "stock": 5,
+      "image": "/images/instagram/couple-rings-cafe.jpg",
+      "gallery": ["/images/instagram/couple-rings-cafe.jpg"],
+      "hidden": true,
+      "source": "ig:DeUsrfjo1HD",
+      "sourceUrl": "https://www.instagram.com/reel/DeUsrfjo1HD/",
+      "content": {
+        "description": ["مسودة مستوردة من إنستغرام بلا سعر في المنشور — أكملي السعر والوصف ثم أظهريها للزوار."],
+        "specs": []
+      }
+    },
+    {
+      "id": "ig-ring-neck",
+      "slug": "ring-necklace-i-love-you",
+      "sku": "IR-RING-NECK",
+      "name": "قلادة الحلقات «I love you»",
+      "shortName": "قلادة الحلقات «I love you»",
+      "category": "couple-sets",
+      "summary": "قلادة بحلقة محفور من داخلها I love you، بطلاء ثابت.",
+      "metal": "ستانلس ستيل بطلاء ثابت",
+      "price": 8500,
+      "stock": 5,
+      "image": "/images/instagram/couple-ring-necklace.jpg",
+      "gallery": ["/images/instagram/couple-ring-necklace.jpg"],
+      "swatches": ["black", "silver"],
+      "content": {
+        "description": ["قلادة بحلقة محفور من داخلها I love you، بطلاء ثابت."],
+        "specs": [
+          {
+            "label": "الخامة",
+            "value": "ستانلس ستيل"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ig-4hearts",
+      "slug": "four-hearts-necklace",
+      "sku": "IR-4HEARTS",
+      "name": "قلادة القلوب بطريقتين",
+      "shortName": "قلادة القلوب بطريقتين",
+      "category": "necklaces",
+      "summary": "قلادة قلوب تُلبس بطريقتين، باللونين الذهبي والفضي.",
+      "metal": "ستانلس ستيل بطلاء ثابت",
+      "price": 8500,
+      "stock": 5,
+      "image": "/images/instagram/necklace-four-hearts.jpg",
+      "gallery": ["/images/instagram/necklace-four-hearts.jpg"],
+      "swatches": ["gold", "silver"],
+      "content": {
+        "description": ["قلادة قلوب تُلبس بطريقتين، باللونين الذهبي والفضي."],
+        "specs": [
+          {
+            "label": "الخامة",
+            "value": "ستانلس ستيل"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ig-ppg",
+      "slug": "friends-heart-necklace",
+      "sku": "IR-PPG",
+      "name": "قلادة قلوب فتيات القوة",
+      "shortName": "قلادة قلوب فتيات القوة",
+      "category": "friends-sets",
+      "summary": "قلادة بقلب ملوّن على سلسلة ذهبية، بعدة ألوان لتختار كل صديقة لونها.",
+      "metal": "",
+      "price": 3500,
+      "stock": 5,
+      "image": "/images/instagram/friends-hearts.jpg",
+      "gallery": ["/images/instagram/friends-hearts.jpg"],
+      "swatches": ["gold"],
+      "content": {
+        "description": ["قلادة بقلب ملوّن على سلسلة ذهبية، بعدة ألوان لتختار كل صديقة لونها."],
+        "specs": []
+      }
+    },
+    {
+      "id": "ig-sakura",
+      "slug": "sakura-bracelet",
+      "sku": "IR-SAKURA",
+      "name": "سوار الساكورا",
+      "shortName": "سوار الساكورا",
+      "category": "bracelets",
+      "summary": "سوار ناعم بزهور وأحجار وردية.",
+      "metal": "",
+      "price": 5000,
+      "stock": 5,
+      "image": "/images/instagram/bracelet-sakura.jpg",
+      "gallery": ["/images/instagram/bracelet-sakura.jpg"],
+      "swatches": ["silver"],
+      "content": {
+        "description": ["سوار ناعم بزهور وأحجار وردية."],
+        "specs": []
+      }
+    },
+    {
+      "id": "ig-pandora",
+      "slug": "pandora-bracelet",
+      "sku": "IR-PANDORA",
+      "name": "سوار باندورا بالدلايات",
+      "shortName": "سوار باندورا بالدلايات",
+      "category": "bracelets",
+      "summary": "سوار ستانلس ستيل بخرز ودلايات، بعدة ألوان.",
+      "metal": "ستانلس ستيل",
+      "price": 6500,
+      "stock": 5,
+      "image": "/images/instagram/bracelet-pandora-blue.jpg",
+      "gallery": [
+        "/images/instagram/bracelet-pandora-blue.jpg",
+        "/images/instagram/bracelet-pandora-pink.jpg",
+        "/images/instagram/bracelet-pandora-silver.jpg"
+      ],
+      "swatches": ["silver"],
+      "content": {
+        "description": ["سوار ستانلس ستيل بخرز ودلايات، بعدة ألوان."],
+        "specs": [
+          {
+            "label": "الخامة",
+            "value": "ستانلس ستيل"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ig-hematite",
+      "slug": "men-hematite-bracelet",
+      "sku": "IR-HEMATITE",
+      "name": "سوار هيماتايت رجالي",
+      "shortName": "سوار هيماتايت رجالي",
+      "category": "men",
+      "summary": "سوار من حجر الهيماتايت بطلاء ثابت.",
+      "metal": "حجر هيماتايت",
+      "price": 5500,
+      "stock": 5,
+      "image": "/images/instagram/men-hematite.jpg",
+      "gallery": ["/images/instagram/men-hematite.jpg"],
+      "content": {
+        "description": ["سوار من حجر الهيماتايت بطلاء ثابت."],
+        "specs": []
+      }
+    },
+    {
+      "id": "ig-cord",
+      "slug": "men-sport-cord-bracelet",
+      "sku": "IR-CORD",
+      "name": "سوار رياضي",
+      "shortName": "سوار رياضي",
+      "category": "men",
+      "summary": "سوار حبل رياضي بالأسود أو الرمادي أو الأبيض، ينفع تطقيماً.",
+      "metal": "حبل",
+      "price": 3000,
+      "stock": 5,
+      "image": "/images/instagram/men-sport-cord.jpg",
+      "gallery": ["/images/instagram/men-sport-cord.jpg"],
+      "content": {
+        "description": ["سوار حبل رياضي بالأسود أو الرمادي أو الأبيض، ينفع تطقيماً."],
+        "specs": []
+      }
+    },
+    {
+      "id": "ig-pearlbow",
+      "slug": "pearl-bow-bag-charm",
+      "sku": "IR-PEARLBOW",
+      "name": "ميدالية حقيبة باللؤلؤ والفيونكة",
+      "shortName": "ميدالية حقيبة باللؤلؤ والفيونكة",
+      "category": "medals",
+      "summary": "ميدالية كبيرة للحقيبة بخرز لؤلؤي وشريط وردي.",
+      "metal": "",
+      "price": 5500,
+      "stock": 5,
+      "image": "/images/instagram/medal-pearl-bow.jpg",
+      "gallery": ["/images/instagram/medal-pearl-bow.jpg"],
+      "content": {
+        "description": ["ميدالية كبيرة للحقيبة بخرز لؤلؤي وشريط وردي."],
+        "specs": []
+      }
+    },
+    {
+      "id": "ig-gothic",
+      "slug": "gothic-necklace",
+      "sku": "IR-GOTHIC",
+      "name": "قلادة كوثك",
+      "shortName": "قلادة كوثك",
+      "category": "gothic",
+      "summary": "قلادة بطابع كوثك، بعدة تصاميم بالأسود والفضي.",
+      "metal": "",
+      "price": 3500,
+      "stock": 5,
+      "image": "/images/instagram/gothic-necklace.jpg",
+      "gallery": ["/images/instagram/gothic-necklace.jpg"],
+      "swatches": ["black", "silver"],
+      "content": {
+        "description": ["قلادة بطابع كوثك، بعدة تصاميم بالأسود والفضي."],
+        "specs": []
+      }
+    },
+    {
+      "id": "ig-watch",
+      "slug": "vintage-watch",
+      "sku": "IR-WATCH",
+      "name": "ساعة يدوية فنتج",
+      "shortName": "ساعة يدوية فنتج",
+      "category": "watches",
+      "summary": "ساعة يد بتصميم فنتج وسير بالبيج أو الأسود.",
+      "metal": "",
+      "price": 8000,
+      "stock": 5,
+      "image": "/images/instagram/watch-vintage.jpg",
+      "gallery": ["/images/instagram/watch-vintage.jpg"],
+      "content": {
+        "description": ["ساعة يد بتصميم فنتج وسير بالبيج أو الأسود."],
+        "specs": []
+      }
+    }
+  ],
+  "settings": {
+    "shippingFee": 5000,
+    "freeShippingThreshold": 0,
+    "coupons": {},
+    "whatsapp": "",
+    "instagram": "iris_st0re1",
+    "heroImage": "/images/instagram/moon-box.jpg"
+  }
+}

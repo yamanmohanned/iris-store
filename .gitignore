@@ -1,17 +1,25 @@
-# dependencies
+# dependencies and build output
 node_modules/
-
-# build output
 dist/
-release/
+.next/
 *.tsbuildinfo
+next-env.d.ts
+coverage/
+test-results/
+playwright-report/
+packages/database/src/generated/
 
-# local env / editor / OS
+# secrets and local configuration: only .env.example (names and placeholders) is tracked
 .env
 .env.*
 !.env.example
-!.env.demo
-!.env.netlify
+
+# local data: development PostgreSQL, uploads, migration backups, generated secrets
+.data/
+/backups/
+/uploads/
+
+# editor / OS
 .DS_Store
 Thumbs.db
 .vscode/*
@@ -21,10 +29,7 @@ Thumbs.db
 # logs
 *.log
 npm-debug.log*
+pnpm-debug.log*
 
 # Claude Code local config (machine-specific launch paths)
 .claude/
-
-# local dev API data (server/dev-api.ts) and owner uploads in dev
-.dev-data/
-public/uploads/

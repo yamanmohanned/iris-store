@@ -1,0 +1,5 @@
+{
+  "extends": "@iris/config/tsconfig/library.json",
+  "compilerOptions": { "rootDir": ".", "lib": ["ES2023", "DOM"] },
+  "include": ["src", "test"]
+}

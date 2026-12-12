@@ -1,4 +1,4 @@
-# فحوص كل طلب دمج وكل دفع إلى main. الإجراءات مثبتة ببصمة الالتزام (لا بالوسم)، وDependabot يحدّثها.
+# Checks for every pull request and every push to main. Actions are pinned by commit SHA (not tag); Dependabot updates them.
 name: CI
 
 on:
@@ -15,66 +15,124 @@ concurrency:
 
 jobs:
   verify:
-    name: Checks, unit and contract tests, build
+    name: Types, lint, unit tests, build
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    env:
-      CHROME_PATH: /usr/bin/google-chrome
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      # pnpm comes from the "packageManager" field of package.json
+      # Node.js 25+ does not ship Corepack; keep the version in step with "packageManager" in package.json
+      - run: npm install --global pnpm@12.29.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Dependency audit (all dependencies, high and above)
-        run: npm audit --audit-level=high
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Dependency audit (high and above)
+        run: pnpm audit --audit-level=high
       # HEAD only: gitleaks reads every ref (--all) by default, which would include unrelated fetched branches
       - name: Secret scan (this branch's history, values redacted)
         run: >-
           docker run --rm -v "$PWD:/repo:ro" --entrypoint sh
           zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
           -c "git config --global --add safe.directory '*' && gitleaks git /repo --log-opts=HEAD --redact --no-banner"
-      - name: Types, icon font, dead CSS
-        run: npm run check
-      - name: Unit tests and API contract (TypeScript core, in-process)
-        run: npm test
-      - name: Production build (PHP hosting package)
-        run: npm run package
-      - name: Shell scripts
-        run: shellcheck -s bash deploy/aws/host/*.sh && shellcheck -s sh deploy/aws/entrypoint.sh
-      - name: CloudFormation template
-        run: pipx run cfn-lint==1.59.0 deploy/aws/cloudformation.yaml
-      - name: Allow Chrome's sandbox on Ubuntu 24.04 runners
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Admin features on the dev server (staff, branding, Instagram import, reset)
+      - name: Formatting
+        run: pnpm run format:check
+      - name: Lint
+        run: pnpm run lint
+      - name: Typecheck (database client, shared, api, web)
+        run: pnpm run typecheck
+      - name: Unit and integration tests (shared, API against PostgreSQL, web components)
+        run: pnpm test
+      - name: Legacy-import tests
+        run: pnpm run test:migration
+      - name: Every API endpoint is exercised by the integration tests
+        run: pnpm run test:endpoints
+      - name: Production build
+        run: pnpm run build
+      - name: Icon font and dead Tailwind classes
         run: |
-          IRIS_IG_FAKE=1 npx vite --port 5197 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
-          for _ in $(seq 1 60); do curl -fsS -o /dev/null 'http://127.0.0.1:5197/api/index.php?r=health' && break; sleep 1; done
-          node scripts/qa/flow-admin-features.mjs http://127.0.0.1:5197
+          pnpm --filter @iris/web run check:icons
+          pnpm --filter @iris/web run check:classes
 
-  aws-stack:
-    name: AWS container (Caddy + Apache/PHP) end to end
+  e2e:
+    name: Browser end-to-end, SEO and security scan
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      CHROME_PATH: /usr/bin/google-chrome
+      E2E_BROWSER: chrome
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Node.js 25+ does not ship Corepack; keep the version in step with "packageManager" in package.json
+      - run: npm install --global pnpm@12.29.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Allow Chrome's sandbox on Ubuntu 24.04 runners
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Build the AWS bundle
-        run: npm run package:aws
-      - name: HTTPS contract, security scan, purchase and owner flows, route sweep, SEO (production and staging)
-        run: node scripts/qa/aws-stack.mjs
+      - run: pnpm run build
+      - name: End-to-end (storefront, checkout, admin, PostgreSQL state)
+        run: pnpm run test:e2e
+      - name: SEO (indexing on) and (indexing off)
+        run: |
+          node scripts/qa/seo-check.mjs
+          node scripts/qa/seo-check.mjs --unconfigured
+      - name: Security scan (passive and active, throw-away stack)
+        run: node scripts/qa/security-scan.mjs
+
+  containers:
+    name: Container images, Compose stack, smoke and passive scans
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      E2E_BROWSER: chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Node.js 25+ does not ship Corepack; keep the version in step with "packageManager" in package.json
+      - run: npm install --global pnpm@12.29.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Throw-away production settings (random secrets, plain HTTP on localhost)
+        run: |
+          {
+            echo "SITE_ADDRESS=:80"
+            echo "SITE_URL="
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "APP_SECRET=$(openssl rand -hex 32)"
+            echo "OWNER_SETUP_CODE=CI-SMOKE-CODE"
+          } > .env
+          docker compose config --quiet
+      - name: Dockerfile lint
+        run: |
+          docker run --rm -i hadolint/hadolint:v2.12.0 < infrastructure/docker/api.Dockerfile
+          docker run --rm -i hadolint/hadolint:v2.12.0 < infrastructure/docker/web.Dockerfile
+      - name: Build the images and start the whole stack (PostgreSQL, migrations, API, web, Caddy)
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Smoke test through Caddy
+        run: |
+          curl -fsS http://localhost/api/v1/health/ready
+          curl -fsS -o /dev/null http://localhost/
+          curl -fsS -o /dev/null http://localhost/robots.txt
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X TRACE http://localhost/)" = 405
+      - name: Passive security scan and SEO check against the containers
+        run: |
+          node scripts/qa/security-scan.mjs --base http://localhost
+          node scripts/qa/seo-check.mjs --base http://localhost
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - run: docker compose down -v
+        if: always()
