@@ -24,13 +24,13 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:dev": "node scripts/dev-postgres.mjs",
-    "test:migration": "node --test scripts/migration/migration.test.mjs",
+    "test:migration": "pnpm run db:generate && pnpm -r --workspace-concurrency=1 run build:lib && pnpm --filter @iris/api run build && node --test scripts/migration/migration.test.mjs",
     "test:seo": "node scripts/qa/seo-check.mjs",
     "test:security": "node scripts/qa/security-scan.mjs",
     "migrate:legacy": "node scripts/migration/import-legacy.mjs",
     "qa": "pnpm run test && pnpm run test:migration && pnpm run test:e2e && pnpm run test:seo && pnpm run test:security",
     "docs:api": "node scripts/docs/generate-api-docs.mjs",
-    "test:endpoints": "node scripts/qa/endpoint-coverage.mjs"
+    "test:endpoints": "pnpm run db:generate && pnpm -r --workspace-concurrency=1 run build:lib && node scripts/qa/endpoint-coverage.mjs"
   },
   "dependencies": {
     "prisma": "7.10.1"

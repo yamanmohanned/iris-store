@@ -9,7 +9,7 @@ ENV PNPM_HOME=/pnpm CI=true npm_config_store_dir=/pnpm/store
 ENV PATH=$PNPM_HOME:$PATH
 # Node.js 25+ no longer ships Corepack, so pnpm is installed explicitly (keep in step with "packageManager" in package.json)
 ARG PNPM_VERSION=12.29.0
-RUN npm install --global --no-audit --no-fund pnpm@${PNPM_VERSION}
+RUN npm install --global --no-audit --no-fund "pnpm@${PNPM_VERSION}"
 WORKDIR /repo
 
 # manifests only: this layer is reused until a dependency changes

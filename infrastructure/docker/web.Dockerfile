@@ -7,7 +7,7 @@ FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm CI=true NEXT_TELEMETRY_DISABLED=1 npm_config_store_dir=/pnpm/store
 ENV PATH=$PNPM_HOME:$PATH
 ARG PNPM_VERSION=12.29.0
-RUN npm install --global --no-audit --no-fund pnpm@${PNPM_VERSION}
+RUN npm install --global --no-audit --no-fund "pnpm@${PNPM_VERSION}"
 WORKDIR /repo
 
 FROM base AS build
