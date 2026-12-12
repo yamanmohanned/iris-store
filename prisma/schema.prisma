@@ -1,0 +1,300 @@
+// مخطط قاعدة بيانات آيريس ستور. التغييرات عبر `pnpm db:migrate:dev` فقط.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../packages/database/src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  owner
+  staff
+}
+
+enum AccessLevel {
+  none
+  view
+  edit
+}
+
+enum ProductBadge {
+  new
+  sale
+  exclusive
+  bestseller
+  limited
+  soldout
+}
+
+enum MediaKind {
+  image
+  video
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  preparing
+  shipped
+  delivered
+  cancelled
+  returned
+}
+
+enum PaymentMethod {
+  cod
+  zaincash
+  card
+}
+
+/// حساب في لوحة الإدارة. مالك واحد فقط (فهرس جزئي في الترحيل الأول).
+model User {
+  id               String      @id
+  username         String      @unique
+  name             String
+  title            String      @default("")
+  role             UserRole
+  ordersAccess     AccessLevel @default(none) @map("orders_access")
+  productsAccess   AccessLevel @default(none) @map("products_access")
+  categoriesAccess AccessLevel @default(none) @map("categories_access")
+  settingsAccess   AccessLevel @default(none) @map("settings_access")
+  passwordHash     String      @map("password_hash")
+  /// يرتفع عند تغيير كلمة المرور أو الإيقاف فتنتهي الجلسات الأقدم
+  sessionVersion   Int         @default(1) @map("session_version")
+  active           Boolean     @default(true)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime?   @map("updated_at") @db.Timestamptz(3)
+  lastLoginAt      DateTime?   @map("last_login_at") @db.Timestamptz(3)
+  sessions         Session[]
+
+  @@map("users")
+}
+
+model Session {
+  /// SHA-256 لرمز الجلسة (الرمز نفسه لا يُخزَّن)
+  tokenHash   String   @id @map("token_hash")
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userVersion Int      @map("user_version")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// رمز إعداد حساب المالك أول مرة (يُطبع في سجل الخادم، ويُخزَّن بصمته فقط).
+model OwnerSetupCode {
+  id        Int      @id @default(1)
+  codeHash  String   @map("code_hash")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("owner_setup_code")
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique
+  name        String
+  title       String
+  description String    @default("")
+  image       String    @default("")
+  unit        String    @default("")
+  hidden      Boolean   @default(false)
+  position    Int
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  products    Product[]
+
+  @@index([position])
+  @@map("categories")
+}
+
+model Product {
+  id           String        @id
+  slug         String        @unique
+  categoryId   Int           @map("category_id")
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  sku          String        @default("")
+  name         String
+  shortName    String        @map("short_name")
+  summary      String        @default("")
+  metal        String        @default("")
+  price        Int
+  oldPrice     Int?          @map("old_price")
+  badge        ProductBadge?
+  stock        Int
+  image        String        @default("")
+  swatches     String[]      @default([])
+  tags         String[]      @default([])
+  customColors Json          @default("[]") @map("custom_colors")
+  sizes        Json          @default("[]")
+  content      Json?
+  /// ig:<رقم المنشور> إن استُورد من إنستغرام
+  source       String?
+  sourceUrl    String?       @map("source_url")
+  hidden       Boolean       @default(false)
+  position     Int
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  media        ProductMedia[]
+  orderItems   OrderItem[]
+
+  @@index([categoryId])
+  @@index([position])
+  @@map("products")
+}
+
+model ProductMedia {
+  id        Int       @id @default(autoincrement())
+  productId String    @map("product_id")
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  kind      MediaKind
+  url       String
+  position  Int
+
+  @@unique([productId, kind, position])
+  @@map("product_media")
+}
+
+/// الزبون برقم هاتفه (لا حسابات ولا كلمات مرور للزبائن).
+model Customer {
+  id        Int      @id @default(autoincrement())
+  phone     String   @unique
+  name      String
+  email     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  orders    Order[]
+
+  @@map("customers")
+}
+
+model Order {
+  /// أرقام الطلبات تبدأ من 1055 (التسلسل يُضبط في الترحيل الأول)
+  id             Int           @id @default(autoincrement())
+  customerId     Int           @map("customer_id")
+  customer       Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customerName   String        @map("customer_name")
+  customerPhone  String        @map("customer_phone")
+  customerEmail  String?       @map("customer_email")
+  governorate    String
+  district       String
+  neighborhood   String        @default("")
+  landmark       String
+  details        String?
+  notes          String?
+  payment        PaymentMethod @default(cod)
+  status         OrderStatus   @default(pending)
+  subtotal       Int
+  discount       Int
+  shipping       Int
+  total          Int
+  couponCode     String?       @map("coupon_code")
+  /// يمنع إنشاء طلب مكرر عند إعادة إرسال الطلب نفسه
+  idempotencyKey String?       @unique @map("idempotency_key")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime?     @map("updated_at") @db.Timestamptz(3)
+  items          OrderItem[]
+
+  @@index([customerPhone, status, createdAt])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         Int      @id @default(autoincrement())
+  orderId    Int      @map("order_id")
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position   Int
+  /// معرّف المنتج وقت الطلب (يبقى ولو حُذف المنتج)
+  productRef String   @map("product_ref")
+  productId  String?  @map("product_id")
+  product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name       String
+  sku        String   @default("")
+  image      String   @default("")
+  qty        Int
+  price      Int
+  options    Json?
+
+  @@unique([orderId, position])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Coupon {
+  code     String @id
+  percent  Int
+  label    String @default("")
+  position Int
+
+  @@map("coupons")
+}
+
+model StoreSettings {
+  id                    Int      @id @default(1)
+  shippingFee           Int      @map("shipping_fee")
+  freeShippingThreshold Int      @map("free_shipping_threshold")
+  whatsapp              String   @default("")
+  instagram             String   @default("")
+  heroImage             String   @default("") @map("hero_image")
+  branding              Json?
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("store_settings")
+}
+
+model InstagramConnection {
+  id          Int      @id @default(1)
+  /// الرمز الطويل مشفّر بـ AES-256-GCM بمفتاح مشتق من APP_SECRET
+  tokenCipher String   @map("token_cipher")
+  userId      String   @map("user_id")
+  username    String
+  accountType String   @default("") @map("account_type")
+  connectedAt DateTime @map("connected_at") @db.Timestamptz(3)
+  refreshedAt DateTime @map("refreshed_at") @db.Timestamptz(3)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("instagram_connection")
+}
+
+/// محاولات محسوبة لحدود المعدل (دخول، طلبات، تتبع…).
+model RateLimitHit {
+  id        BigInt   @id @default(autoincrement())
+  bucket    String
+  key       String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([bucket, key, createdAt])
+  @@map("rate_limit_hits")
+}
+
+/// نسخ من الكتالوج قبل كل تعديل (آخر 30) وقبل إعادة الضبط.
+model CatalogSnapshot {
+  id        Int      @id @default(autoincrement())
+  reason    String
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([reason, createdAt])
+  @@map("catalog_snapshots")
+}
+
+/// سجل تشغيلات استيراد البيانات من التخزين القديم (لمنع الاستيراد المكرر).
+model ImportRun {
+  id         Int      @id @default(autoincrement())
+  source     String
+  digest     String   @unique
+  report     Json
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("import_runs")
+}

@@ -1,0 +1,23 @@
+# Local development database only (the apps run with `pnpm dev` on your machine):
+#   docker compose -f docker-compose.dev.yml up -d
+# Same address as the embedded development database (`pnpm db:dev`), so DATABASE_URL in .env.example works with either.
+name: iris-dev
+
+services:
+  postgres:
+    image: postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    environment:
+      POSTGRES_USER: iris
+      POSTGRES_PASSWORD: iris-local-only
+      POSTGRES_DB: iris
+    ports:
+      - '127.0.0.1:5439:5432'
+    volumes:
+      - devdata:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U iris -d iris']
+      interval: 5s
+      retries: 10
+
+volumes:
+  devdata:

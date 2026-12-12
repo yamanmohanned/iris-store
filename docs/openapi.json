@@ -1,0 +1,2068 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/admin/uploads": {
+      "post": {
+        "operationId": "UploadsController_upload",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "image",
+                "logo",
+                "font",
+                "video"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "رفع صورة أو شعار أو خط أو فيديو",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 1024
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "تسجيل دخول المالك أو الموظف",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "الحساب الحالي (أو null)، وهل المتجر بحاجة إلى إنشاء حساب المالك",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password": {
+      "post": {
+        "operationId": "AuthController_password",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "current": {
+                    "type": "string",
+                    "maxLength": 1024
+                  },
+                  "next": {
+                    "type": "string",
+                    "maxLength": 128
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/setup": {
+      "get": {
+        "operationId": "SetupController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "operationId": "SetupController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "username": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 128
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "إنشاء حساب المالك برمز الإعداد المطبوع في سجل الخادم",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/health/live": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "العملية تعمل",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "قاعدة البيانات تجيب ومجلد الرفع قابل للكتابة",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/catalog": {
+      "get": {
+        "operationId": "StorefrontController_publicCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "الأقسام والمنتجات والإعدادات الظاهرة للزوار",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/api/v1/coupons/check": {
+      "post": {
+        "operationId": "StorefrontController_checkCoupon",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 24
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/api/v1/admin/catalog": {
+      "get": {
+        "operationId": "AdminCatalogController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "catalog (admin)"
+        ]
+      }
+    },
+    "/api/v1/admin/catalog/import": {
+      "post": {
+        "operationId": "AdminCatalogController_import",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "إضافة دفعة أقسام ومنتجات (الاستيراد من إنستغرام)",
+        "tags": [
+          "catalog (admin)"
+        ]
+      }
+    },
+    "/api/v1/admin/categories": {
+      "post": {
+        "operationId": "CategoriesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1500
+                  },
+                  "image": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "unit": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/api/v1/admin/categories/order": {
+      "put": {
+        "operationId": "CategoriesController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 3000
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/api/v1/admin/categories/{slug}": {
+      "patch": {
+        "operationId": "CategoriesController_update",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "categories"
+        ]
+      },
+      "delete": {
+        "operationId": "CategoriesController_remove",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "moveTo",
+            "required": false,
+            "in": "query",
+            "description": "قسم تُنقل إليه المنتجات قبل الحذف",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "categories"
+        ]
+      }
+    },
+    "/api/v1/admin/products": {
+      "post": {
+        "operationId": "ProductsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "slug": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "sku": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "shortName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "category": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "summary": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "metal": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "oldPrice": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "stock": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "badge": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "sale",
+                      "exclusive",
+                      "bestseller",
+                      "limited",
+                      "soldout"
+                    ]
+                  },
+                  "image": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "gallery": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 12
+                  },
+                  "videos": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 3
+                  },
+                  "source": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "sourceUrl": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "swatches": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "gold",
+                        "white",
+                        "rose",
+                        "silver",
+                        "black"
+                      ]
+                    }
+                  },
+                  "customColors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "maxItems": 12
+                  },
+                  "sizes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "maxItems": 30
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  },
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "content": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/admin/products/order": {
+      "put": {
+        "operationId": "ProductsController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 3000
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}": {
+      "patch": {
+        "operationId": "ProductsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "تعديل جزئي: أرسل الحقول المتغيرة فقط",
+        "tags": [
+          "products"
+        ]
+      },
+      "delete": {
+        "operationId": "ProductsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/admin/settings/store": {
+      "put": {
+        "operationId": "SettingsController_store",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shippingFee": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "freeShippingThreshold": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "coupons": {
+                    "type": "object"
+                  },
+                  "whatsapp": {
+                    "type": "string",
+                    "maxLength": 15
+                  },
+                  "instagram": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "heroImage": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/admin/settings/branding": {
+      "put": {
+        "operationId": "SettingsController_branding",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "logo": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "logoDark": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "logoTint": {
+                    "type": "boolean"
+                  },
+                  "showWordmark": {
+                    "type": "boolean"
+                  },
+                  "bodyFont": {
+                    "type": "object"
+                  },
+                  "headingFont": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "operationId": "PublicOrdersController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "required": false,
+            "in": "header",
+            "description": "معرّف عشوائي لمحاولة الشراء يمنع تكرار الطلب",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "customer": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "phone"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string",
+                        "maxLength": 120
+                      }
+                    }
+                  },
+                  "delivery": {
+                    "type": "object",
+                    "required": [
+                      "governorate",
+                      "district",
+                      "landmark"
+                    ],
+                    "properties": {
+                      "governorate": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "district": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "neighborhood": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "landmark": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "details": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "notes": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    }
+                  },
+                  "payment": {
+                    "type": "string",
+                    "enum": [
+                      "cod"
+                    ]
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "productId"
+                      ],
+                      "properties": {
+                        "productId": {
+                          "type": "string"
+                        },
+                        "qty": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        },
+                        "options": {
+                          "type": "object",
+                          "properties": {
+                            "metal": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "maxItems": 30
+                  },
+                  "couponCode": {
+                    "type": "string",
+                    "maxLength": 24
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "إنشاء طلب (الدفع عند الاستلام)، مع حجز المخزون",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/track": {
+      "post": {
+        "operationId": "PublicOrdersController_track",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 12
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 20
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "تتبع طلب برقمه ورقم الهاتف",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "operationId": "AdminOrdersController_list",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "orders (admin)"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}": {
+      "get": {
+        "operationId": "AdminOrdersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "orders (admin)"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/status": {
+      "patch": {
+        "operationId": "AdminOrdersController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "confirmed",
+                      "preparing",
+                      "shipped",
+                      "delivered",
+                      "cancelled",
+                      "returned"
+                    ]
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "orders (admin)"
+        ]
+      }
+    },
+    "/api/v1/admin/analytics/overview": {
+      "get": {
+        "operationId": "AnalyticsController_overview",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "7",
+                "30",
+                "90",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "لوحة المالك: ملخص الفترة ومقارنتها والرسوم والترتيبات",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/admin/customers": {
+      "get": {
+        "operationId": "AnalyticsController_customers",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "الزبائن مجمّعين برقم الهاتف من الطلبات",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/admin/inventory": {
+      "get": {
+        "operationId": "AnalyticsController_inventory",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "ملخص المخزون وكمياته",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/admin/staff": {
+      "get": {
+        "operationId": "StaffController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "operationId": "StaffController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "permissions": {
+                    "type": "object"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/admin/staff/{id}": {
+      "patch": {
+        "operationId": "StaffController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "permissions": {
+                    "type": "object"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      },
+      "delete": {
+        "operationId": "StaffController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/admin/instagram": {
+      "get": {
+        "operationId": "InstagramController_status",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "حالة الربط (بلا الرمز)",
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/api/v1/admin/instagram/connection": {
+      "post": {
+        "operationId": "InstagramController_connect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "maxLength": 600
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      },
+      "delete": {
+        "operationId": "InstagramController_disconnect",
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/api/v1/admin/instagram/media": {
+      "get": {
+        "operationId": "InstagramController_media",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/api/v1/admin/instagram/fetch": {
+      "post": {
+        "operationId": "InstagramController_fetch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "childIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "تنزيل وسائط منشور إلى المتجر",
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/api/v1/admin/system/reset": {
+      "post": {
+        "operationId": "SystemController_reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "empty",
+                      "starter"
+                    ]
+                  },
+                  "confirm": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 1024
+                  }
+                },
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "لا توجد جلسة"
+          },
+          "403": {
+            "description": "بلا صلاحية"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "إعادة ضبط المتجر (تتطلب عبارة التأكيد وكلمة مرور المالك)",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "IRIS Store API",
+    "description": "واجهة متجر آيريس. كل رد { ok: true, … } أو { ok: false, error }. الطلبات المغيِّرة تتطلب ترويسة X-Requested-With: iris من نفس المصدر. مسارات /admin تتطلب كوكي الجلسة.",
+    "version": "1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "iris_session"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "ok",
+          "error"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "title",
+          "description",
+          "image"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "sku",
+          "name",
+          "shortName",
+          "category",
+          "summary",
+          "metal",
+          "price",
+          "stock",
+          "image",
+          "gallery"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "metal": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer"
+          },
+          "oldPrice": {
+            "type": "integer"
+          },
+          "badge": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "image": {
+            "type": "string"
+          },
+          "gallery": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "videos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "swatches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "customColors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "hex": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "soldOut": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "content": {
+            "type": "object"
+          }
+        }
+      },
+      "Settings": {
+        "type": "object",
+        "properties": {
+          "shippingFee": {
+            "type": "integer"
+          },
+          "freeShippingThreshold": {
+            "type": "integer"
+          },
+          "coupons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "percent": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "whatsapp": {
+            "type": "string"
+          },
+          "instagram": {
+            "type": "string"
+          },
+          "heroImage": {
+            "type": "string"
+          },
+          "branding": {
+            "type": "object"
+          }
+        }
+      },
+      "Catalog": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          }
+        }
+      },
+      "OrderLine": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer"
+          },
+          "price": {
+            "type": "integer"
+          },
+          "options": {
+            "type": "object"
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "preparing",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "returned"
+            ]
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              }
+            }
+          },
+          "delivery": {
+            "type": "object",
+            "properties": {
+              "governorate": {
+                "type": "string"
+              },
+              "district": {
+                "type": "string"
+              },
+              "neighborhood": {
+                "type": "string"
+              },
+              "landmark": {
+                "type": "string"
+              },
+              "details": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          },
+          "payment": {
+            "type": "string",
+            "enum": [
+              "cod"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            }
+          },
+          "subtotal": {
+            "type": "integer"
+          },
+          "discount": {
+            "type": "integer"
+          },
+          "shipping": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "couponCode": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "staff"
+            ]
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "orders": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "view",
+                  "edit"
+                ]
+              },
+              "products": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "view",
+                  "edit"
+                ]
+              },
+              "categories": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "view",
+                  "edit"
+                ]
+              },
+              "settings": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "view",
+                  "edit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

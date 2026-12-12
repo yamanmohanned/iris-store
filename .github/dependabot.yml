@@ -1,5 +1,4 @@
-# تحديثات أمنية ودورية: حزم npm، إجراءات GitHub (مثبتة ببصمة الالتزام)، وصورة PHP في deploy/aws (مثبتة بالبصمة).
-# صورة Caddy ونسخة Compose في القالب تُحدَّثان يدوياً (docs/AWS-DEPLOYMENT.md §8).
+# Security and routine updates: npm packages (pnpm workspace), GitHub Actions (pinned by commit SHA) and the container base images.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -15,6 +14,6 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directory: /deploy/aws
+    directory: /infrastructure/docker
     schedule:
       interval: weekly

@@ -1,82 +1,74 @@
-# آيريس ستور — Iris store
+# Iris Store — آيريس ستور
 
-Arabic (RTL) accessories shop for Baghdad with an owner admin panel. React 19 + Vite + TypeScript frontend; production backend is a small PHP API (no database — data are files under `api/data`). Cash on delivery only. It runs on shared PHP hosting or on AWS (one CloudFormation stack, hardened containers).
+Arabic (RTL) accessories store with an admin panel: **Next.js** storefront, **NestJS** REST API, **PostgreSQL** through **Prisma**, packaged with **Docker Compose** and served over HTTPS by **Caddy**.
 
-## Documents
-
-| For | File |
+| Layer | Technology |
 | --- | --- |
-| Launching on the owner's own domain and hosting (developer) | [docs/DEPLOYMENT-RUNBOOK.md](docs/DEPLOYMENT-RUNBOOK.md) |
-| Deploying on AWS (CloudFormation, containers, backups, alarms, rollback) | [docs/AWS-DEPLOYMENT.md](docs/AWS-DEPLOYMENT.md) |
-| Ready-to-paste prompts for each stage | [docs/PROMPTS.md](docs/PROMPTS.md) |
-| Test results, findings, residual risks | [docs/SECURITY-REPORT.md](docs/SECURITY-REPORT.md) |
-| Owner handover sheet (Arabic) | [docs/HANDOVER-AR.md](docs/HANDOVER-AR.md) |
-| Day-to-day hosting manual (Arabic) | [DEPLOY.md](DEPLOY.md) |
-| Netlify preview (not for production) | [NETLIFY.md](NETLIFY.md) |
+| Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack Query |
+| API | NestJS 12, TypeScript, Zod validation, OpenAPI |
+| Data | PostgreSQL 18, Prisma 7 (migrations and seed) |
+| Shared | Zod schemas and business rules used by both sides (`packages/shared`) |
+| Runtime | Node.js 26 LTS (24.11 or newer works), pnpm 12 workspaces |
+| Production | Docker Compose, Caddy, nightly backups |
 
-## Install and run locally
+## Quick start (development)
 
-Requirements: Node.js 24 (22.18+ works), npm, and Google Chrome for the browser QA scripts. Docker is needed only for the AWS container tests.
+Needs Node.js 24.11+ and pnpm 12 (`npm install --global pnpm@12.29.0`). No database to install: an embedded PostgreSQL is started for you.
 
-```bash
-npm ci
+```powershell
+pnpm install
 ```
 
-```bash
-npm run dev
+```powershell
+pnpm dev
 ```
 
-The dev server (http://127.0.0.1:5173) serves the shop and a file-backed copy of the API (`server/dev-api.ts`, data in `.dev-data/`, uploads in `public/uploads/`, both git-ignored). Admin: `/admin/login`, user `owner`, password `Iris-Dev-2026` (override with `IRIS_DEV_USER` / `IRIS_DEV_PASSWORD`). `IRIS_IG_FAKE=1 npm run dev` replaces Instagram with the local fixture `scripts/qa/fixtures/instagram.json`.
+Store: <http://localhost:3000> · Admin: <http://localhost:3000/admin> · API: <http://127.0.0.1:4000/api/v1>.
+On first start the console prints a **setup code**; open `/admin/login`, enter it and choose your own username and password. There is no default password.
+
+## Production
+
+```powershell
+docker compose up -d --build
+```
+
+after creating `.env` from [.env.example](.env.example). Full instructions: [docs/DEPLOYMENT-GUIDE.md](docs/DEPLOYMENT-GUIDE.md). This application **cannot run on PHP shared hosting**; it needs a server that can run Docker (or Node.js plus PostgreSQL).
 
 ## Commands
 
-```bash
-npm run check        # types, icon font, dead CSS
-npm test             # unit tests (security and business rules) + API contract on the TypeScript core
-npm run package      # release/iris-store-hosting.zip for PHP hosting (IRIS_SITE_URL=https://domain for production)
-npm run package:aws  # release/iris-store-aws.tar.gz: the same site as a hardened container bundle for AWS
-node scripts/qa/aws-stack.mjs   # after package:aws — runs the AWS containers locally and every HTTP/browser suite
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Database, migrations, seed, API and web with reload |
+| `pnpm build` | Production build of every package |
+| `pnpm test` | Unit, component and API integration tests |
+| `pnpm test:migration` | Legacy data import tests |
+| `pnpm test:endpoints` | API tests again, then proof that every documented endpoint succeeded |
+| `pnpm test:e2e` | Browser journey against a throw-away stack |
+| `pnpm test:seo` / `pnpm test:security` | SEO and security checks |
+| `pnpm typecheck` / `pnpm lint` / `pnpm format:check` | Static checks |
+| `pnpm db:migrate:dev` / `pnpm db:migrate` / `pnpm db:seed` | Create a migration / apply migrations / seed an empty database |
+| `pnpm docs:api` | Regenerate the OpenAPI document and endpoint tables |
+| `pnpm migrate:legacy` | Import data from the previous store |
+
+## Layout
+
+```
+apps/web          Next.js storefront and admin panel
+apps/api          NestJS API
+packages/shared   schemas, types and business rules (prices, stock, permissions, analytics…)
+packages/database Prisma client, catalog reading/writing, starter catalog
+packages/config   shared TypeScript configuration
+prisma/           schema, migrations, seed
+infrastructure/   Dockerfiles, Caddyfile, backup / restore / deploy / rollback scripts
+scripts/          dev runner, QA scripts, legacy import
+docs/             documentation
 ```
 
-QA scripts live in `scripts/qa/` (unit, contract, purchase and owner flows, route sweep, SEO check, security scan, AWS stack); which ones are safe on the live shop is listed in the runbook. CI (`.github/workflows/ci.yml`) runs all of them on every pull request.
+Tests live next to what they test (`apps/*/test`, `packages/shared/test`, `scripts/**/*.test.mjs`); whole-stack checks are in `scripts/qa`.
 
-## Environment variables
+## Documentation
 
-None are needed for `npm run dev`. Nothing secret is ever built into the browser bundle (only `VITE_*` variables reach it, and none of them is secret).
-
-| Variable | Used by | Meaning |
-| --- | --- | --- |
-| `IRIS_SITE_URL` | `npm run package`; the AWS container | Final address, e.g. `https://irisstore.com`. Empty = indexing switched off on purpose (every page `noindex`, robots.txt disallows all) — the right setting for any test copy. On AWS it is set from the stack's `Stage` and `DomainName`. |
-| `IRIS_FORCE_HTTPS` | `npm run package` | `1`/`0`: HTTP→HTTPS redirect in `.htaccess` (default: on when `IRIS_SITE_URL` is https). |
-| `IRIS_ADMIN_USER`, `IRIS_ADMIN_PASSWORD` | `npm run package` (written into `api/config.php`); Netlify function | First owner login. The password must pass the shop's password rules or admin login is refused; the owner changes it in the panel, after which it is stored hashed. On AWS the first password comes from SSM Parameter Store instead (see the AWS guide). |
-| `IRIS_ADMIN_PASSWORD_FILE`, `IRIS_ADMIN_NAME`, `IRIS_NOTIFY_EMAIL` | AWS container (`deploy/aws/config.php`) | Set by `host/deploy.sh`; not used elsewhere. |
-| `IRIS_DEV_USER`, `IRIS_DEV_PASSWORD`, `IRIS_IG_FAKE` | dev server | See above. |
-| `VITE_DEMO` | build modes `demo` / `netlify` | `1` = browser-only demo; `auto` = Netlify preview. Unset in production. |
-| `VITE_API_BASE` | build | API prefix (default `/api`). |
-| `CHROME_PATH` | QA scripts | Chrome binary (default: the Windows install path). |
-
-Shared hosting reads its settings from `api/config.php` (owner login, `site_url`, `trusted_ip_header`, `notify_email`); see [DEPLOY.md](DEPLOY.md).
-
-## Data, backups and moving the shop
-
-There is no database and no migrations. Everything the shop stores is under `api/data/` (JSON files guarded by a PHP first line and denied by the web server: `catalog.php`, `orders.php`, `users.php`, `auth.php`, `instagram.php`, sessions, rate-limit counters, automatic catalog backups) plus `uploads/` (photos, videos, fonts). The starter catalog ships as `api/data/catalog.seed.json` and is used until the owner saves a catalog. Moving the shop means copying those two folders to the new host. Backups and restores: [DEPLOY.md](DEPLOY.md) (shared hosting) and [docs/AWS-DEPLOYMENT.md](docs/AWS-DEPLOYMENT.md) §7 (AWS: daily snapshots and S3 archive).
-
-## Troubleshooting
-
-| Symptom | Cause and fix |
-| --- | --- |
-| Admin login says «لم تُضبط كلمة مرور المالك بعد» (503) | No owner password, or one that fails the rules (under 8 characters, common, contains the login name). Set a strong one in `api/config.php`, or in the SSM parameter on AWS and run `iris-deploy`. |
-| «محاولات كثيرة خاطئة» (429) on login | 8 failed attempts from one address or 20 on one account in 15 minutes. Wait 15 minutes; on shared hosting behind Cloudflare set `trusted_ip_header` so visitors are not counted as one address. |
-| Every page blank, console shows a CSP error for an inline script | `index.html` was edited after packaging (the CSP allows the boot script by its hash). Re-run `npm run package` and upload again; never edit `index.html` on the host. |
-| «مجلد البيانات api/data غير قابل للكتابة» | Folder permissions: `api/data` and `uploads` must be writable by PHP (755 on shared hosting; on AWS `host/deploy.sh` sets them). |
-| The site is not in Google | `site_url` / `IRIS_SITE_URL` empty (intentional `noindex`), or an AWS stack created with `Stage=staging`. |
-| Admin home shows a red PHP notice | The host runs a PHP without the PHP2Shell fix; see [docs/SECURITY-REPORT.md](docs/SECURITY-REPORT.md) §4. |
-| AWS: HTTPS not working after deploy | DNS A records not pointing at the Elastic IP yet; Caddy retries the certificate automatically once they do. Logs: CloudWatch `/iris-store/<stack>`. |
-
-## Architecture notes
-
-- One API contract, three implementations: `server/api` (PHP, production), `server/core` (TypeScript, Netlify and dev server), `src/lib/demoApi.ts` (browser demo).
-- Customer accounts are not implemented on the server by design: «حسابي» shows what this device holds (orders placed from it, wishlist, cart). Customers track orders with the order number and phone. Payment is cash on delivery only; there is no payment or courier integration.
-- Page metadata exists in `src/lib/seo.ts` (browser) and `server/api/inc/seo.php` (server, for crawlers and link previews that do not run JavaScript); `scripts/qa/seo-check.mjs` checks they agree.
-- Security headers and the CSP are generated by `scripts/deploy/csp.mjs` into `.htaccess` at packaging time. There are no external script origins.
-- Design mock-ups from the Stitch phase live in `src/routes.mockups.tsx` and are development-only.
+- [Architecture](docs/ARCHITECTURE.md) · [Database schema](docs/DATABASE-SCHEMA.md) · [API](docs/API-DOCUMENTATION.md)
+- [Development](docs/DEVELOPMENT-GUIDE.md) · [Deployment](docs/DEPLOYMENT-GUIDE.md) · [Environment variables](docs/ENVIRONMENT-VARIABLES.md)
+- [Testing](docs/TESTING-GUIDE.md) · [Migration report](docs/MIGRATION-REPORT.md)
+- [دليل صاحب المتجر](docs/OWNER-GUIDE-AR.md)

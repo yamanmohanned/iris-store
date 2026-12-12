@@ -1,0 +1,22 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm refuses dependency install scripts unless listed here. Each entry needs a native binary or generated engine.
+allowBuilds:
+  '@embedded-postgres/windows-x64': true
+  '@embedded-postgres/linux-x64': true
+  '@embedded-postgres/linux-arm64': true
+  '@embedded-postgres/darwin-arm64': true
+  # swagger-ui-dist usage analytics: not needed
+  '@scarf/scarf': false
+  '@prisma/engines': true
+  '@swc/core': true
+  argon2: true
+  esbuild: true
+  prisma: true
+  sharp: true
+
+# GHSA-7589-6fvf-x4pw: @prisma/config (Prisma 7.10.1) pins effect 3.20.0; the fix is in 3.22.1. Remove once Prisma ships it.
+overrides:
+  'effect@<=3.22.0': ^3.22.1
