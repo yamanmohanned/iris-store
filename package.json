@@ -36,7 +36,7 @@
     "prisma": "7.10.1"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@iris/database": "workspace:*",
     "@iris/shared": "workspace:*",
     "@next/eslint-plugin-next": "16.5.1",
