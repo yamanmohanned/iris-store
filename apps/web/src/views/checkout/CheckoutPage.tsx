@@ -182,7 +182,7 @@ function ContactSection({ errors, onBlur }: SectionProps) {
           className="mt-0.5 h-5 w-5 shrink-0 rounded-sm accent-imperial-burgundy"
         />
         <div className="flex flex-col text-right">
-          <span className="font-label-md text-label-md font-semibold text-deep-oxblood">يمكنكم مراسلتي على واتساب بنفس الرقم</span>
+          <span className="font-label-md text-label-md font-semibold text-deep-oxblood">يمكنكِ مراسلتنا على واتساب بنفس الرقم</span>
           <span className="mt-0.5 font-body-sm text-body-sm text-muted-rosewood">لتأكيد الطلب وموعد التوصيل.</span>
         </div>
       </label>

@@ -149,7 +149,7 @@ export function StoreFooter() {
               استبدال خلال 7 أيام
             </span>
           </div>
-          <p suppressHydrationWarning className="font-body-sm text-body-sm">
+          <p suppressHydrationWarning className="font-body-sm text-body-sm sm:mb-16">
             © {new Date().getFullYear()} آيريس ستور. جميع الحقوق محفوظة.
           </p>
         </div>
