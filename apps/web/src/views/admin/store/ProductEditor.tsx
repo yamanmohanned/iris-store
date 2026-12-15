@@ -215,7 +215,7 @@ function EditorForm({ existing, initialCategory }: { existing?: Product; initial
       <fieldset disabled={readOnly} className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="flex flex-col gap-5 lg:col-span-7">
           <Card className="flex flex-col gap-4">
-            <Field label="اسم المنتج" required error={errors.name}>
+            <Field label="اسم المنتج (يظهر في صفحة القطعة)" required error={errors.name}>
               <input
                 className={inputClass}
                 value={f.name}
@@ -224,7 +224,7 @@ function EditorForm({ existing, initialCategory }: { existing?: Product; initial
                 placeholder="مثال: قلادة الأمنيات 11:11"
               />
             </Field>
-            <Field label="الاسم المختصر" hint="يظهر على البطاقات والسلة؛ يُستخدم الاسم الكامل إن تُرك فارغاً.">
+            <Field label="الاسم المختصر" hint="الاسم الذي يظهر في كل القوائم والبطاقات والسلة والطلب (الرئيسية والأقسام والبحث)؛ يُستخدم الاسم الكامل إن تُرك فارغاً. اختر اسماً أنيقاً مثل «قلادة القمر».">
               <input className={inputClass} value={f.shortName} onChange={(e) => set('shortName', e.target.value)} maxLength={120} />
             </Field>
             <Field label="القسم" required error={errors.category}>

@@ -59,7 +59,6 @@ export function ProductView({ product: p }: { product: Product }) {
   const [size, setSize] = useState(defaultSizeFor(p));
   const [qty, setQty] = useState(1);
   const [city, setCity] = useState(0);
-  const [copied, setCopied] = useState(false);
   const ctaRef = useRef<HTMLButtonElement>(null);
   const [stuck, setStuck] = useState(false);
 
@@ -102,11 +101,6 @@ export function ProductView({ product: p }: { product: Product }) {
     cart.openDrawer();
   };
 
-  const copySku = () => {
-    void navigator.clipboard?.writeText(p.sku).catch(() => undefined);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
-  };
 
   const waRaw = productOrderMessage(p);
   const shown = gallery[Math.min(index, gallery.length - 1)];
@@ -347,19 +341,10 @@ export function ProductView({ product: p }: { product: Product }) {
 
               <div className="flex flex-col gap-space-xs">
                 <h1 className="font-headline-xl text-headline-xl leading-tight text-warm-ink">{p.name}</h1>
-                <div className="flex items-center justify-between pt-1 text-muted-rosewood">
+                <div className="flex items-center pt-1 text-muted-rosewood">
                   <div className="font-mono text-body-sm">
                     رقم القطعة: <span className="font-semibold text-warm-ink">{p.sku}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={copySku}
-                    className="flex items-center gap-1 rounded-sm px-2 py-1 font-label-sm text-label-sm text-royal-gold transition-colors hover:bg-blush-surface hover:text-antique-gold"
-                    title="نسخ رمز القطعة"
-                  >
-                    <Icon name={copied ? 'check' : 'content_copy'} className="text-[15px]" />{' '}
-                    <span>{copied ? 'تم النسخ' : 'نسخ الرمز'}</span>
-                  </button>
                 </div>
               </div>
 

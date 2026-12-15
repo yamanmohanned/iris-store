@@ -170,7 +170,7 @@ export default function CartPage() {
                                 <div className="flex flex-col justify-between gap-space-sm sm:flex-row sm:items-start">
                                   <div>
                                     <h2 className="font-headline-sm text-headline-sm font-semibold text-deep-oxblood transition-colors hover:text-imperial-burgundy">
-                                      <Link href={`/products/${p.slug}`}>{p.name.length > 70 ? p.shortName : p.name}</Link>
+                                      <Link href={`/products/${p.slug}`}>{p.shortName}</Link>
                                     </h2>
                                     <p className="mt-1 font-body-sm text-body-sm text-muted-rosewood">
                                       اللون: {item.options?.metal ?? p.metal}

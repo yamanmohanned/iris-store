@@ -209,7 +209,7 @@ export function SearchOverlay() {
                             )}
                           </div>
                           <h4 className="font-headline-sm text-[1.125rem] leading-snug text-warm-ink">
-                            <Highlight text={p.name} query={query} />
+                            <Highlight text={p.shortName} query={query} />
                           </h4>
                           <p className="line-clamp-1 font-body-sm text-body-sm text-muted-rosewood">{p.summary}</p>
                         </div>

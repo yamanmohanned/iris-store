@@ -130,7 +130,7 @@ export function ProductCard({ product: p, className }: ProductCardProps) {
       <div className="flex flex-1 flex-col justify-between gap-3 p-4">
         <div>
           <h3 className="font-headline-sm text-headline-sm font-semibold leading-snug text-deep-oxblood transition-colors group-hover:text-imperial-burgundy">
-            <Link href={href}>{p.name.split(' — ').slice(0, 2).join(' — ')}</Link>
+            <Link href={href}>{p.shortName}</Link>
           </h3>
           <p className="mt-1 font-body-sm text-body-sm text-muted-rosewood">{p.summary}</p>
         </div>
