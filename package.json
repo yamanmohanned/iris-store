@@ -41,7 +41,7 @@
     "@iris/database": "workspace:*",
     "@iris/shared": "workspace:*",
     "@next/eslint-plugin-next": "16.5.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.13.0",
     "dotenv": "^18.0.10",
     "embedded-postgres": "18.7.0-beta.19",
