@@ -247,6 +247,8 @@ for (const path of [
   '/policies/care',
   '/policies/authenticity',
   '/policies/size-guide',
+  '/policies/privacy',
+  '/policies/terms',
 ]) {
   const { res, text } = await get(path);
   const d = parse(text);

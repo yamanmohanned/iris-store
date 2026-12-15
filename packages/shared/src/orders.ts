@@ -17,7 +17,7 @@ export const MAX_OPEN_PER_PHONE = 3;
 export const FIRST_ORDER_ID = 1055;
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
-  pending: 'قيد المراجعة',
+  pending: 'جديد · بانتظار التأكيد',
   confirmed: 'مؤكد',
   preparing: 'قيد التجهيز',
   shipped: 'جارٍ الشحن',
@@ -27,11 +27,11 @@ export const orderStatusLabels: Record<OrderStatus, string> = {
 };
 
 /**
- * ما يراه الزبون (طلباتي، التتبع، صفحة نجاح الطلب): لا «قيد المراجعة» — الطلب المرسل «تم تأكيد الطلب»،
+ * ما يراه الزبون (طلباتي، التتبع، صفحة نجاح الطلب): الطلب المرسل «تم استلام الطلب» ويبقى كذلك حتى يؤكده المتجر بالاتصال أو واتساب،
  * وبعد موافقة مسؤول الطلبات تتقدم الحالة حتى التسليم. لوحة الإدارة تبقى على orderStatusLabels.
  */
 export const customerStatusLabels: Record<OrderStatus, string> = {
-  pending: 'تم تأكيد الطلب',
+  pending: 'تم استلام الطلب',
   confirmed: 'قيد التجهيز',
   preparing: 'قيد التجهيز',
   shipped: 'مع مندوب التوصيل',

@@ -59,3 +59,21 @@ export function genericContent(p: Product): ProductContent {
     specs: [...(p.metal ? [{ label: 'الخامة', value: p.metal }] : []), { label: 'رقم القطعة', value: p.sku }],
   };
 }
+
+/** عنوان خيار الحجم حسب القسم (طول السلسلة، مقاس الخاتم…). */
+export const SIZE_TITLES: Record<string, string> = {
+  necklaces: 'طول السلسلة',
+  rings: 'مقاس الخاتم',
+  bracelets: 'مقاس السوار',
+  earrings: 'المقاس',
+  gifts: 'الخيار',
+};
+
+export const sizeTitle = (category: string): string => SIZE_TITLES[category] ?? 'المقاس';
+
+/** نص الخيارات المختارة لسطر سلة: «اللون: ذهبي · طول السلسلة: 45 سم». */
+export function optionsText(category: string, options?: { metal?: string; size?: string }): string {
+  return [options?.metal ? `اللون: ${options.metal}` : '', options?.size ? `${sizeTitle(category)}: ${options.size}` : '']
+    .filter(Boolean)
+    .join(' · ');
+}

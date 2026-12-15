@@ -1,5 +1,6 @@
 'use client';
 
+import { GOVERNORATES, type DeliveryZone } from '@iris/shared';
 import { catalogApi } from '@/lib/adminApi';
 import { useState } from 'react';
 import { ImageField } from '@/components/admin/ImageField';
@@ -23,6 +24,17 @@ export default function StoreSettingsTab() {
   const [threshold, setThreshold] = useState(String(settings.freeShippingThreshold));
   const [whatsapp, setWhatsapp] = useState(settings.whatsapp ?? '');
   const [instagram, setInstagram] = useState(settings.instagram ?? '');
+  const [phone, setPhone] = useState(settings.phone ?? '');
+  const [email, setEmail] = useState(settings.email ?? '');
+  const [address, setAddress] = useState(settings.address ?? '');
+  const [zones, setZones] = useState<Record<string, { fee: string; disabled: boolean }>>(() =>
+    Object.fromEntries(
+      GOVERNORATES.map((g) => {
+        const z = settings.deliveryZones?.[g.value];
+        return [g.value, { fee: z?.fee === undefined ? '' : String(z.fee), disabled: !!z?.disabled }];
+      }),
+    ),
+  );
   const [hero, setHero] = useState(settings.heroImage ?? '');
   const [coupons, setCoupons] = useState(() =>
     Object.entries(settings.coupons).map(([code, c]) => ({ code, percent: String(c.percent), label: c.label })),
@@ -36,6 +48,17 @@ export default function StoreSettingsTab() {
           freeShippingThreshold: Number(digits(threshold) || 0),
           whatsapp: digits(whatsapp),
           instagram: instagram.trim().replace(/^@/, ''),
+          phone: digits(phone),
+          email: email.trim(),
+          address: address.trim(),
+          deliveryZones: Object.fromEntries(
+            Object.entries(zones)
+              .map(([name, z]): [string, DeliveryZone] => [
+                name,
+                { ...(z.fee.trim() !== '' ? { fee: Number(digits(z.fee) || 0) } : {}), ...(z.disabled ? { disabled: true } : {}) },
+              ])
+              .filter(([, z]) => Object.keys(z).length),
+          ),
           heroImage: hero,
           coupons: Object.fromEntries(
             coupons
@@ -72,7 +95,10 @@ export default function StoreSettingsTab() {
           <Field label="توصيل مجاني للطلبات من (د.ع)" hint="اكتب 0 لإيقاف التوصيل المجاني.">
             <input className={inputClass} dir="ltr" inputMode="numeric" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
           </Field>
-          <Field label="رقم واتساب المتجر" hint="بالصيغة الدولية بلا أصفار، مثل 9647701234567.">
+          <Field
+            label="رقم واتساب المتجر"
+            hint="بالصيغة الدولية بلا أصفار، مثل 9647701234567. تفتح به أزرار «اطلب عبر واتساب» برسالة جاهزة فيها اسم القطعة ورمزها."
+          >
             <input className={inputClass} dir="ltr" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
           </Field>
           <Field label="حساب إنستغرام" hint="اسم الحساب فقط، مثل iris_st0re1 — يظهر في صفحة «تواصل معنا» وأسفل الموقع.">
@@ -87,6 +113,59 @@ export default function StoreSettingsTab() {
         </Card>
 
         <Card className="flex flex-col gap-4">
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-deep-oxblood">بيانات التواصل العامة</h2>
+          <p className="font-body-sm text-body-sm text-muted-rosewood">
+            تظهر للزبائن في «تواصل معنا» وأسفل الموقع. هذه الأرقام غير رقم دخولك الخاص (يُضبط من «حسابي») ولا يظهر ذلك الرقم في الموقع أبداً.
+          </p>
+          <Field label="هاتف الاتصال" hint="اتركه فارغاً لاستخدام رقم واتساب. بالصيغة الدولية، مثل 9647701234567.">
+            <input className={inputClass} dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </Field>
+          <Field label="البريد الإلكتروني">
+            <input className={inputClass} dir="ltr" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Field label="العنوان" hint="اختياري: عنوان المتجر أو نقطة الاستلام.">
+            <input className={inputClass} value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} />
+          </Field>
+        </Card>
+
+        <Card className="flex flex-col gap-3 xl:col-span-2">
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-deep-oxblood">التوصيل حسب المحافظة</h2>
+          <p className="font-body-sm text-body-sm text-muted-rosewood">
+            اترك الأجور فارغة لاستخدام الأجور العامة ({Number(digits(fee) || 0).toLocaleString('en-US')} د.ع)، أو اكتب أجوراً خاصة بالمحافظة.
+            أوقف المحافظة إن لم يعد المتجر يوصل إليها.
+          </p>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {GOVERNORATES.map((g) => {
+              const z = zones[g.value]!;
+              return (
+                <div key={g.value} className="flex items-center gap-2 rounded-xl bg-blush-surface/50 p-2.5">
+                  <span className="w-24 shrink-0 font-label-md text-label-md font-semibold text-warm-ink">{g.value}</span>
+                  <input
+                    aria-label={`أجور التوصيل إلى ${g.value}`}
+                    dir="ltr"
+                    inputMode="numeric"
+                    placeholder="عام"
+                    disabled={z.disabled}
+                    className={cn(inputClass, 'min-w-0 flex-1 py-1.5')}
+                    value={z.fee}
+                    onChange={(e) => setZones({ ...zones, [g.value]: { ...z, fee: e.target.value } })}
+                  />
+                  <label className="flex shrink-0 items-center gap-1.5 font-label-sm text-label-sm text-muted-rosewood">
+                    <input
+                      type="checkbox"
+                      checked={z.disabled}
+                      onChange={(e) => setZones({ ...zones, [g.value]: { ...z, disabled: e.target.checked } })}
+                      className="h-4 w-4 accent-imperial-burgundy"
+                    />
+                    موقوف
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card className="flex flex-col gap-4">
           <h2 className="font-headline-sm text-headline-sm font-semibold text-deep-oxblood">غلاف الصفحة الرئيسية (الهاتف)</h2>
           <ImageField value={hero || DEFAULT_HERO_IMAGE} onChange={setHero} aspect="aspect-4/5 max-h-[360px]" />
         </Card>
@@ -94,7 +173,7 @@ export default function StoreSettingsTab() {
         <Card className="flex flex-col gap-3">
           <h2 className="font-headline-sm text-headline-sm font-semibold text-deep-oxblood">قسائم الخصم</h2>
           <p className="font-body-sm text-body-sm text-muted-rosewood">
-            رموز الخصم تُحمَّل مع بيانات المتجر ويستطيع من يفحص الموقع قراءتها، فاستخدميها كرموز ترويج عامة (مثل رمز لمتابعي إنستغرام) لا كرموز
+            رموز الخصم تُحمَّل مع بيانات المتجر ويستطيع من يفحص الموقع قراءتها، فاستخدمها كرموز ترويج عامة (مثل رمز لمتابعي إنستغرام) لا كرموز
             سرية.
           </p>
           {coupons.map((c, i) => (

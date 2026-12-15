@@ -6,36 +6,51 @@ import { Redirect } from '@/components/common/Redirect';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/common/Icon';
 import { MobileTopBar } from '@/components/mobile/MobileTopBar';
+import { useCatalog } from '@/data/catalog';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/cn';
-import { formatNumber, piecesCount } from '@iris/shared';
+import { deliverableGovernorates, formatNumber, orderTotals, piecesCount, shippingFeeFor } from '@iris/shared';
 import { useCart } from '@/state/cart';
-import { GOVERNORATES, isValidIraqiPhone, useCheckout } from '@/state/checkout';
+import { isValidIraqiPhone, useCheckout, type CheckoutDraft } from '@/state/checkout';
 import { useOrders, paymentLabels, type PaymentMethod } from '@/state/orders';
 import { useToast } from '@/state/toast';
+import { optionsText } from '@/views/store/product/productOptions';
 
-export type CheckoutStep = 'contact' | 'delivery' | 'payment' | 'review';
+/**
+ * إتمام الطلب في صفحة واحدة (الدفع عند الاستلام لا يحتاج أربع خطوات):
+ * بيانات الاتصال، العنوان، الدفع، ثم ملخص كامل فيه الاسم والهاتف والخيارات المختارة وموافقة غير مؤشَّرة مسبقاً.
+ */
 
-const STEPS: Array<{ id: CheckoutStep; label: string; path: string }> = [
-  { id: 'contact', label: 'الاتصال', path: '/checkout' },
-  { id: 'delivery', label: 'التوصيل', path: '/checkout/delivery' },
-  { id: 'payment', label: 'الدفع', path: '/checkout/payment' },
-  { id: 'review', label: 'المراجعة', path: '/checkout/review' },
-];
+type FieldName = 'name' | 'phone' | 'email' | 'district' | 'landmark' | 'terms';
 
-const STEP_TITLES: Record<CheckoutStep, string> = {
-  contact: 'بيانات الاتصال',
-  delivery: 'عنوان التوصيل',
-  payment: 'طريقة الدفع',
-  review: 'مراجعة الطلب',
+/** ترتيب الحقول في الصفحة: أول حقل غير صالح عند الإرسال يأخذ التركيز. */
+const FIELD_ORDER: FieldName[] = ['name', 'phone', 'email', 'district', 'landmark', 'terms'];
+const FIELD_IDS: Record<FieldName, string> = {
+  name: 'full-name',
+  phone: 'phone-number',
+  email: 'email-address',
+  district: 'district-field',
+  landmark: 'landmark-field',
+  terms: 'accept-terms',
 };
 
-const CTA: Record<CheckoutStep, string> = {
-  contact: 'متابعة إلى التوصيل',
-  delivery: 'متابعة إلى الدفع',
-  payment: 'متابعة إلى المراجعة',
-  review: 'تأكيد الطلب',
-};
+/** رسالة الخطأ لحقل واحد، أو '' إن كان صالحاً. */
+export function fieldProblem(field: FieldName, draft: CheckoutDraft): string {
+  switch (field) {
+    case 'name':
+      return draft.contact.name.trim().length < 3 ? 'يرجى إدخال الاسم الكامل للمستلمة أو المستلم.' : '';
+    case 'phone':
+      return isValidIraqiPhone(draft.contact.phone) ? '' : 'يرجى إدخال رقم هاتف عراقي صحيح (مثال: 0770 123 4567).';
+    case 'email':
+      return draft.contact.email && !/^\S+@\S+\.\S+$/.test(draft.contact.email.trim()) ? 'صيغة البريد الإلكتروني غير صحيحة.' : '';
+    case 'district':
+      return draft.delivery.district.trim() ? '' : 'يرجى إدخال المدينة أو القضاء.';
+    case 'landmark':
+      return draft.delivery.landmark.trim() ? '' : 'يرجى كتابة نقطة دالة واضحة لتسهيل وصول المندوب (مثال: قرب جامع أو مدرسة معروفة).';
+    case 'terms':
+      return draft.acceptTerms ? '' : 'يرجى الموافقة على سياسة الشحن والاستبدال وشروط الاستخدام لإتمام الطلب.';
+  }
+}
 
 /* ───────────── عناصر مشتركة ───────────── */
 
@@ -69,7 +84,11 @@ function Field({
       </label>
       {children}
       {error ? (
-        <p className="flex items-start gap-1.5 font-body-sm text-body-sm leading-tight text-semantic-error">
+        <p
+          id={`${htmlFor}-error`}
+          role="alert"
+          className="flex items-start gap-1.5 font-body-sm text-body-sm leading-tight text-semantic-error"
+        >
           <Icon name="info" className="mt-0.5 shrink-0 text-[16px]" />
           <span>{error}</span>
         </p>
@@ -80,55 +99,37 @@ function Field({
   );
 }
 
-function Stepper({ current }: { current: CheckoutStep }) {
-  const idx = STEPS.findIndex((s) => s.id === current);
+function SectionTitle({ n, title, note }: { n: number; title: string; note?: string }) {
   return (
-    <div className="relative flex w-full items-center justify-between">
-      <div className="absolute inset-x-6 top-3 z-0 h-px bg-rose-mist" />
-      {STEPS.map((s, i) => {
-        const done = i < idx;
-        const active = i === idx;
-        return (
-          <div key={s.id} className="z-10 flex flex-col items-center gap-1">
-            <div
-              className={cn(
-                'flex h-6 w-6 items-center justify-center rounded-full',
-                done && 'bg-imperial-burgundy text-champagne-gold shadow-[0_2px_6px_rgba(78,24,37,0.25)]',
-                active && 'bg-royal-gold text-wine-night shadow-[0_2px_6px_rgba(201,162,75,0.2)]',
-                !done && !active && 'bg-blush-surface text-muted-rosewood',
-              )}
-            >
-              {done ? (
-                <Icon name="check" className="text-[14px]" />
-              ) : (
-                <span className={cn('rounded-full', active ? 'h-2 w-2 bg-wine-night' : 'h-1.5 w-1.5 bg-muted-rosewood/60')} />
-              )}
-            </div>
-            <span
-              className={cn(
-                'font-label-sm text-label-sm',
-                done ? 'font-medium text-imperial-burgundy' : active ? 'font-medium text-warm-ink' : 'text-muted-rosewood',
-              )}
-            >
-              {s.label}
-            </span>
-          </div>
-        );
-      })}
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden="true"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-imperial-burgundy font-label-md text-label-md font-bold text-champagne-gold"
+      >
+        {n}
+      </span>
+      <div className="flex flex-col gap-0.5">
+        <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-wine-night">{title}</h2>
+        {note && <p className="font-body-sm text-body-sm leading-relaxed text-muted-rosewood">{note}</p>}
+      </div>
     </div>
   );
 }
 
-/* ───────────── محتوى الخطوات ───────────── */
+/* ───────────── الأقسام ───────────── */
 
-function ContactStep({ errors }: { errors: Record<string, string> }) {
+interface SectionProps {
+  errors: Partial<Record<FieldName, string>>;
+  onBlur: (f: FieldName) => void;
+}
+
+function ContactSection({ errors, onBlur }: SectionProps) {
   const { draft, setContact } = useCheckout();
   const c = draft.contact;
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col items-start gap-1">
-        <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-wine-night">بيانات الاتصال</h2>
-        <p className="font-body-sm text-body-sm leading-relaxed text-muted-rosewood">نستخدم رقمكِ للتواصل بشأن التوصيل فقط.</p>
+    <section className="flex flex-col gap-5" aria-labelledby="checkout-contact">
+      <div id="checkout-contact">
+        <SectionTitle n={1} title="بيانات الاتصال" note="نستخدم رقمكِ للتواصل بشأن تأكيد الطلب والتوصيل فقط." />
       </div>
 
       <Field label="الاسم الكامل" required htmlFor="full-name" error={errors.name}>
@@ -139,33 +140,37 @@ function ContactStep({ errors }: { errors: Record<string, string> }) {
             autoComplete="name"
             value={c.name}
             onChange={(e) => setContact({ name: e.target.value })}
-            placeholder="الاسم الثلاثي للمستلم"
+            onBlur={() => onBlur('name')}
+            aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? 'full-name-error' : undefined}
+            placeholder="الاسم الثلاثي للمستلمة أو المستلم"
             className={cn(inputCls, errors.name && 'ring-2 ring-semantic-error/40')}
           />
           <Icon name="badge" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-muted-rosewood" />
         </div>
       </Field>
 
-      <Field label="رقم الهاتف" required htmlFor="phone-number" error={errors.phone} hint="يتصل بكِ المندوب قبل الوصول.">
-        <div className="flex w-full items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <input
-              id="phone-number"
-              name="phone_number"
-              type="tel"
-              inputMode="tel"
-              dir="ltr"
-              autoComplete="tel"
-              value={c.phone}
-              onChange={(e) => setContact({ phone: e.target.value })}
-              placeholder="0770 123 4567"
-              className={cn(inputCls, 'text-left', errors.phone && 'ring-2 ring-semantic-error/40')}
-            />
-            <Icon
-              name="smartphone"
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[20px] text-muted-rosewood"
-            />
-          </div>
+      <Field label="رقم الهاتف" required htmlFor="phone-number" error={errors.phone} hint="سيتصل بكِ فريقنا لتأكيد الطلب قبل تجهيزه.">
+        <div className="relative w-full">
+          <input
+            id="phone-number"
+            name="phone_number"
+            type="tel"
+            inputMode="tel"
+            dir="ltr"
+            autoComplete="tel"
+            value={c.phone}
+            onChange={(e) => setContact({ phone: e.target.value })}
+            onBlur={() => onBlur('phone')}
+            aria-invalid={!!errors.phone}
+            aria-describedby={errors.phone ? 'phone-number-error' : undefined}
+            placeholder="0770 123 4567"
+            className={cn(inputCls, 'text-left', errors.phone && 'ring-2 ring-semantic-error/40')}
+          />
+          <Icon
+            name="smartphone"
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[20px] text-muted-rosewood"
+          />
         </div>
       </Field>
 
@@ -177,9 +182,7 @@ function ContactStep({ errors }: { errors: Record<string, string> }) {
           className="mt-0.5 h-5 w-5 shrink-0 rounded-sm accent-imperial-burgundy"
         />
         <div className="flex flex-col text-right">
-          <span className="flex items-center gap-1.5 font-label-md text-label-md font-semibold text-deep-oxblood">
-            يمكنكم مراسلتي على واتساب بنفس الرقم
-          </span>
+          <span className="font-label-md text-label-md font-semibold text-deep-oxblood">يمكنكم مراسلتي على واتساب بنفس الرقم</span>
           <span className="mt-0.5 font-body-sm text-body-sm text-muted-rosewood">لتأكيد الطلب وموعد التوصيل.</span>
         </div>
       </label>
@@ -193,31 +196,27 @@ function ContactStep({ errors }: { errors: Record<string, string> }) {
             autoComplete="email"
             value={c.email}
             onChange={(e) => setContact({ email: e.target.value })}
+            onBlur={() => onBlur('email')}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? 'email-address-error' : undefined}
             placeholder="name@example.com"
-            className={inputCls}
+            className={cn(inputCls, errors.email && 'ring-2 ring-semantic-error/40')}
           />
           <Icon name="mail" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-muted-rosewood" />
         </div>
       </Field>
-
-      <div className="flex items-center gap-3 rounded-xl bg-surface-container-high/60 p-4">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-container-lowest text-antique-gold shadow-xs">
-          <Icon name="verified_user" className="text-[18px]" />
-        </div>
-        <p className="font-label-sm text-label-sm leading-relaxed text-warm-ink">بياناتكِ تُستخدم لتوصيل الطلب فقط ولا نشاركها مع أي جهة.</p>
-      </div>
-    </div>
+    </section>
   );
 }
 
-function DeliveryStep({ errors }: { errors: Record<string, string> }) {
+function DeliverySection({ errors, onBlur, fee, free }: SectionProps & { fee: number; free: boolean }) {
   const { draft, setDelivery } = useCheckout();
+  const { settings } = useCatalog();
   const d = draft.delivery;
-  // نفس الأجور المحسوبة في السلة وعلى الخادم (إعدادات المالك)، لا رقم ثابت حسب المحافظة
-  const { shipping } = useCart();
+  const zones = deliverableGovernorates(settings);
   const field = (
-    key: keyof typeof d,
-    props: { id: string; placeholder: string; icon: string; label: string; required?: boolean; error?: string },
+    key: 'district' | 'neighborhood' | 'landmark' | 'details',
+    props: { id: string; placeholder: string; icon: string; label: string; required?: boolean; error?: string; blur?: FieldName },
   ) => (
     <Field label={props.label} required={props.required} htmlFor={props.id} error={props.error}>
       <div className="relative w-full">
@@ -225,8 +224,10 @@ function DeliveryStep({ errors }: { errors: Record<string, string> }) {
           id={props.id}
           value={d[key]}
           onChange={(e) => setDelivery({ [key]: e.target.value })}
+          onBlur={() => props.blur && onBlur(props.blur)}
           placeholder={props.placeholder}
           aria-invalid={!!props.error}
+          aria-describedby={props.error ? `${props.id}-error` : undefined}
           className={cn(inputCls, 'pl-11', props.error && 'bg-semantic-error-bg text-semantic-error ring-2 ring-semantic-error/40')}
         />
         <Icon
@@ -241,35 +242,14 @@ function DeliveryStep({ errors }: { errors: Record<string, string> }) {
     </Field>
   );
   return (
-    <div className="flex flex-col gap-y-space-md">
-      <section className="flex flex-col gap-y-space-md">
-        <div className="flex flex-col items-start gap-1">
-          <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-wine-night">عنوان التوصيل</h2>
-          <p className="font-body-sm text-body-sm text-muted-rosewood">نوصل إلى جميع المحافظات خلال 1–4 أيام عمل.</p>
-        </div>
-        <div className="flex w-full items-center justify-between gap-space-sm rounded-xl bg-parchment p-space-sm shadow-[0_4px_16px_rgba(42,3,13,0.03)]">
-          <div className="flex min-w-0 items-center gap-space-sm">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-deep-oxblood text-champagne-gold shadow-sm">
-              <Icon name="local_shipping" fill className="text-[20px]" />
-            </div>
-            <div className="flex min-w-0 flex-col">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-label-md text-label-md font-semibold text-wine-night">التوصيل</span>
-              </div>
-              <span className="truncate font-body-sm text-body-sm text-muted-rosewood">
-                {shipping === 0 ? 'التوصيل مجاني لهذا الطلب' : `رسوم التوصيل ${formatNumber(shipping)} د.ع`} · خلال 1–4 أيام عمل
-              </span>
-            </div>
-          </div>
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ivory-canvas text-royal-gold shadow-sm">
-            <Icon name="verified" className="text-[16px]" />
-          </div>
-        </div>
-      </section>
+    <section className="flex flex-col gap-4" aria-labelledby="checkout-delivery">
+      <div id="checkout-delivery">
+        <SectionTitle n={2} title="عنوان التوصيل" note="نوصل إلى جميع المحافظات خلال 1–4 أيام عمل." />
+      </div>
 
       <div className="flex w-full flex-col gap-1.5">
-        <label htmlFor="governorate-select" className="flex items-center justify-between font-label-md text-label-md text-warm-ink">
-          <span>المحافظة</span>
+        <label htmlFor="governorate-select" className="font-label-md text-label-md text-warm-ink">
+          المحافظة
         </label>
         <div className="relative w-full">
           <select
@@ -278,7 +258,7 @@ function DeliveryStep({ errors }: { errors: Record<string, string> }) {
             onChange={(e) => setDelivery({ governorate: e.target.value })}
             className="h-12 w-full cursor-pointer appearance-none rounded-xl border-0 bg-surface-container-lowest px-4 pl-11 font-body-md text-body-md text-warm-ink shadow-[0_2px_8px_rgba(42,3,13,0.03)] focus:bg-blush-surface focus:outline-hidden"
           >
-            {GOVERNORATES.map((g) => (
+            {zones.map((g) => (
               <option key={g.value} value={g.value}>
                 {g.label}
               </option>
@@ -289,6 +269,10 @@ function DeliveryStep({ errors }: { errors: Record<string, string> }) {
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[20px] text-muted-rosewood"
           />
         </div>
+        <p className="flex items-center gap-1.5 font-label-md text-label-md text-muted-rosewood">
+          <Icon name="local_shipping" className="text-[18px] text-antique-gold" />
+          {free ? 'التوصيل مجاني لهذا الطلب' : `رسوم التوصيل إلى ${d.governorate}: ${formatNumber(fee)} د.ع`}
+        </p>
       </div>
 
       {field('district', {
@@ -298,6 +282,7 @@ function DeliveryStep({ errors }: { errors: Record<string, string> }) {
         placeholder: 'أدخل القضاء أو المنطقة',
         icon: 'location_city',
         error: errors.district,
+        blur: 'district',
       })}
       {field('neighborhood', {
         id: 'neighborhood-field',
@@ -312,6 +297,7 @@ function DeliveryStep({ errors }: { errors: Record<string, string> }) {
         placeholder: 'مثال: قرب جامع أو مدرسة معروفة',
         icon: 'pin_drop',
         error: errors.landmark,
+        blur: 'landmark',
       })}
       {field('details', {
         id: 'building-details-field',
@@ -336,7 +322,7 @@ function DeliveryStep({ errors }: { errors: Record<string, string> }) {
           className="w-full resize-none rounded-xl border-0 bg-surface-container-lowest p-3.5 font-body-md text-body-md text-warm-ink shadow-[0_2px_8px_rgba(42,3,13,0.03)] focus:bg-blush-surface focus:outline-hidden"
         />
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -347,15 +333,13 @@ const PAYMENT_OPTIONS: Array<{ id: PaymentMethod; title: string; note: string; i
   { id: 'card', title: 'بطاقة مصرفية', note: 'فيزا وماستركارد — قريباً.', icon: 'credit_card', soon: true },
 ];
 
-function PaymentStep() {
+function PaymentSection() {
   const { draft, setPayment } = useCheckout();
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col items-start gap-1">
-        <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-wine-night">طريقة الدفع</h2>
-        <p className="font-body-sm text-body-sm leading-relaxed text-muted-rosewood">حالياً الدفع نقداً عند الاستلام في جميع المحافظات.</p>
+    <section className="flex flex-col gap-4" aria-labelledby="checkout-payment">
+      <div id="checkout-payment">
+        <SectionTitle n={3} title="طريقة الدفع" note="حالياً الدفع نقداً عند الاستلام في جميع المحافظات." />
       </div>
-
       <div role="radiogroup" aria-label="طريقة الدفع" className="flex flex-col gap-3">
         {PAYMENT_OPTIONS.map((o) => {
           const on = draft.payment === o.id;
@@ -378,22 +362,21 @@ function PaymentStep() {
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-deep-oxblood text-champagne-gold shadow-md">
                     <Icon name={o.icon} className="text-[22px]" />
                   </div>
-                  <div className="flex flex-col">
-                    <span className="font-label-md text-label-md font-bold text-wine-night">{o.title}</span>
-                  </div>
+                  <span className="font-label-md text-label-md font-bold text-wine-night">{o.title}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   {(o.badge || o.soon) && (
                     <span
                       className={cn(
                         'rounded-full px-2.5 py-0.5 font-label-sm text-label-sm font-semibold',
-                        o.soon ? 'bg-surface-container-high text-muted-rosewood' : 'bg-semantic-success-bg text-semantic-success',
+                        o.soon ? 'bg-surface-container-high text-muted-rosewood' : 'bg-blush-surface text-imperial-burgundy',
                       )}
                     >
                       {o.soon ? 'قريباً' : o.badge}
                     </span>
                   )}
                   <span
+                    aria-hidden="true"
                     className={cn(
                       'flex h-5 w-5 items-center justify-center rounded-full border-2',
                       on ? 'border-imperial-burgundy' : 'border-outline-variant',
@@ -410,128 +393,109 @@ function PaymentStep() {
           );
         })}
       </div>
-    </div>
+      <p className="flex items-start gap-2 rounded-xl bg-parchment p-3 font-body-sm text-body-sm leading-relaxed text-warm-ink">
+        <Icon name="call" className="mt-0.5 shrink-0 text-[18px] text-antique-gold" />
+        <span>لا يُجهَّز الطلب قبل أن نتصل بكِ على الرقم أعلاه (أو نراسلكِ على واتساب) لتأكيده، ثم نحدد موعد التوصيل.</span>
+      </p>
+    </section>
   );
 }
 
-function ReviewStep() {
+/** ملخص الطلب الكامل: المستلم والعنوان والقطع بخياراتها والأسعار بالدينار. */
+function Summary({
+  shipping,
+  total,
+  free,
+  errors,
+  onBlur,
+}: {
+  shipping: number;
+  total: number;
+  free: boolean;
+  errors: SectionProps['errors'];
+  onBlur: SectionProps['onBlur'];
+}) {
   const { draft, setAcceptTerms } = useCheckout();
   const cart = useCart();
   const lines = cart.items.filter((i) => i.available);
+  const c = draft.contact;
   const d = draft.delivery;
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col items-start gap-1">
-        <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-wine-night">مراجعة الطلب</h2>
-        <p className="font-body-sm text-body-sm leading-relaxed text-muted-rosewood">تأكدي من البيانات ثم اضغطي «تأكيد الطلب».</p>
+    <section className="flex flex-col gap-4" aria-labelledby="checkout-review">
+      <div id="checkout-review">
+        <SectionTitle n={4} title="مراجعة الطلب" note="تأكدي من البيانات ثم اضغطي «إرسال الطلب»." />
       </div>
 
-      <section className="relative overflow-hidden rounded-xl bg-surface-container-low p-space-md shadow-sm">
-        <div className="pointer-events-none absolute -left-6 -top-6 h-24 w-24 rounded-full bg-royal-gold/10 blur-xl" />
-        <div className="mb-2.5 flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-deep-oxblood text-champagne-gold shadow-md">
-              <Icon name="payments" className="text-[22px]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-label-md text-label-md font-bold text-wine-night">{paymentLabels[draft.payment]}</span>
-              <span className="font-label-sm text-label-sm text-antique-gold">
-                {draft.payment === 'cod' ? 'نقداً بعد معاينة القطعة' : 'دفع إلكتروني'}
-              </span>
-            </div>
+      <div className="rounded-xl bg-surface-container-low p-space-md shadow-sm">
+        <dl className="flex flex-col gap-2.5 font-body-sm text-body-sm">
+          <div className="flex items-start justify-between gap-3">
+            <dt className="text-muted-rosewood">المستلم</dt>
+            <dd className="font-label-md text-label-md font-semibold text-warm-ink">{c.name.trim() || '—'}</dd>
           </div>
-          <Link
-            href="/checkout/payment"
-            className="rounded-sm bg-blush-surface/70 px-2 py-1 font-label-sm text-label-sm font-semibold text-imperial-burgundy transition-colors hover:bg-blush-surface"
-          >
-            تعديل
-          </Link>
-        </div>
-      </section>
-
-      <section className="rounded-xl bg-surface-container-low p-space-md shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blush-surface text-imperial-burgundy">
-              <Icon name="location_on" className="text-[18px]" />
-            </div>
-            <div className="flex min-w-0 flex-col">
-              <span className="font-label-sm text-label-sm text-muted-rosewood">عنوان التوصيل</span>
-              <span className="font-label-md text-label-md font-semibold text-warm-ink">
-                {d.governorate}
-                {d.district ? ` — ${d.district}` : ''}
-                {d.neighborhood ? `، ${d.neighborhood}` : ''}
-              </span>
-              {d.landmark && <span className="font-label-sm text-label-sm text-muted-rosewood">قرب: {d.landmark}</span>}
-            </div>
+          <div className="flex items-start justify-between gap-3">
+            <dt className="text-muted-rosewood">الهاتف</dt>
+            <dd dir="ltr" className="font-label-md text-label-md font-semibold tabular-nums text-warm-ink">
+              {c.phone.trim() || '—'}
+            </dd>
           </div>
-          <Link
-            href="/checkout/delivery"
-            className="rounded-sm bg-blush-surface/70 px-2 py-1 font-label-sm text-label-sm font-semibold text-imperial-burgundy transition-colors hover:bg-blush-surface"
-          >
-            تعديل
-          </Link>
-        </div>
-      </section>
+          <div className="flex items-start justify-between gap-3">
+            <dt className="shrink-0 text-muted-rosewood">العنوان</dt>
+            <dd className="text-left font-label-md text-label-md font-semibold text-warm-ink">
+              {d.governorate}
+              {d.district ? ` — ${d.district}` : ''}
+              {d.neighborhood ? `، ${d.neighborhood}` : ''}
+              {d.landmark && <span className="block font-normal text-muted-rosewood">قرب: {d.landmark}</span>}
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-3">
+            <dt className="text-muted-rosewood">الدفع</dt>
+            <dd className="font-label-md text-label-md font-semibold text-warm-ink">{paymentLabels[draft.payment]}</dd>
+          </div>
+        </dl>
+      </div>
 
-      <section className="rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
-        <div className="mb-3 flex items-center justify-between pb-3">
+      <div className="rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+        <div className="mb-3 flex items-center justify-between pb-1">
           <div className="flex items-center gap-2">
             <Icon name="inventory_2" className="text-[20px] text-imperial-burgundy" />
             <h3 className="font-headline-sm text-headline-sm font-medium text-wine-night">القطع</h3>
           </div>
-          <span className="rounded-full bg-surface-container px-2 py-0.5 font-label-sm text-label-sm text-muted-rosewood">
-            {piecesCount(cart.count)}
-          </span>
-        </div>
-        <div className="flex flex-col gap-3.5">
-          {lines.map((l) => (
-            <div key={l.key} className="flex items-center gap-3">
-              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-container">
-                <img className="h-full w-full object-cover" src={l.product.image} alt={l.product.shortName} />
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <div className="flex items-start justify-between gap-1">
-                  <h4 className="truncate font-label-md text-label-md font-bold text-wine-night">{l.product.shortName}</h4>
-                  <span className="whitespace-nowrap font-label-md text-label-md font-bold text-imperial-burgundy tabular-nums">
-                    {formatNumber(l.lineTotal)} د.ع
-                  </span>
-                </div>
-                <span className="font-label-sm text-label-sm text-muted-rosewood">
-                  رمز: {l.product.sku} • {l.options?.metal ?? l.product.metal}
-                </span>
-                <div className="mt-1 flex items-center gap-3 font-label-sm text-label-sm text-on-surface-variant">
-                  {l.options?.size && (
-                    <>
-                      <span>المقاس: {l.options.size}</span> <span className="h-1 w-1 rounded-full bg-rose-mist" />
-                    </>
-                  )}
-                  <span>الكمية: {l.qty}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-          <div className="h-px w-full bg-surface-container-high" />
-          <div className="flex items-center gap-3 rounded-lg bg-blush-surface/70 p-2.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-champagne-gold/40 text-wine-night">
-              <Icon name="redeem" fill className="text-[20px]" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-label-sm text-label-sm font-semibold text-wine-night">التغليف في علبة الدار</span>
-              <span className="font-label-sm text-label-sm text-antique-gold">مع كل قطعة</span>
-            </div>
-            <span className="whitespace-nowrap rounded-full bg-semantic-success-bg px-2 py-0.5 font-label-sm text-label-sm font-bold text-semantic-success">
-              مجاناً
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-surface-container px-2 py-0.5 font-label-sm text-label-sm text-muted-rosewood">
+              {piecesCount(cart.count)}
             </span>
+            <Link href="/cart" className="font-label-sm text-label-sm text-imperial-burgundy hover:underline">
+              تعديل السلة
+            </Link>
           </div>
         </div>
-      </section>
+        <ul className="flex flex-col gap-3.5">
+          {lines.map((l) => {
+            const opts = optionsText(l.product.category, l.options);
+            return (
+              <li key={l.key} className="flex items-center gap-3">
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-container">
+                  <img className="h-full w-full object-cover" src={l.product.image} alt="" />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="font-label-md text-label-md font-bold text-wine-night">{l.product.shortName}</h4>
+                    <span className="whitespace-nowrap font-label-md text-label-md font-bold text-imperial-burgundy tabular-nums">
+                      {formatNumber(l.lineTotal)} د.ع
+                    </span>
+                  </div>
+                  {opts && <span className="font-label-sm text-label-sm text-on-surface-variant">{opts}</span>}
+                  <span className="font-label-sm text-label-sm text-muted-rosewood">
+                    الكمية: {l.qty} × {formatNumber(l.product.price)} د.ع
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
-      <section className="rounded-xl bg-surface-container-low p-space-md shadow-sm">
-        <div className="mb-3 flex items-center gap-2">
-          <Icon name="receipt_long" className="text-[18px] text-antique-gold" />
-          <h3 className="font-headline-sm text-headline-sm font-medium text-wine-night">ملخص الدفع</h3>
-        </div>
+      <div className="rounded-xl bg-surface-container-low p-space-md shadow-sm">
         <div className="flex flex-col gap-2 font-body-sm text-body-sm text-on-surface-variant">
           <div className="flex items-center justify-between">
             <span>المجموع</span> <span className="font-medium text-warm-ink tabular-nums">{formatNumber(cart.subtotal)} د.ع</span>
@@ -543,24 +507,15 @@ function ReviewStep() {
             </div>
           )}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <span>التوصيل</span>
-            </div>
-            <span className="font-medium text-warm-ink tabular-nums">
-              {cart.shipping === 0 ? 'مجاناً' : `${formatNumber(cart.shipping)} د.ع`}
-            </span>
+            <span>التوصيل إلى {d.governorate}</span>
+            <span className="font-medium text-warm-ink tabular-nums">{free ? 'مجاني' : `${formatNumber(shipping)} د.ع`}</span>
           </div>
         </div>
-        <div className="relative my-1 flex flex-col items-center justify-center py-3.5">
-          <div className="flex w-full flex-col gap-[3px]">
-            <div className="h-px w-full bg-royal-gold/40" />
-            <div className="h-px w-full bg-royal-gold/40" />
-          </div>
-          <div className="absolute flex items-center justify-center bg-surface-container-low px-2 text-royal-gold">
-            <span className="text-[10px] leading-none">◆</span>
-          </div>
+        <div className="my-3 flex w-full flex-col gap-[3px]" aria-hidden="true">
+          <div className="h-px w-full bg-royal-gold/40" />
+          <div className="h-px w-full bg-royal-gold/40" />
         </div>
-        <div className="flex items-baseline justify-between pt-0.5">
+        <div className="flex items-baseline justify-between">
           <div className="flex flex-col">
             <span className="font-label-md text-label-md font-bold text-wine-night">
               المبلغ المستحق {draft.payment === 'cod' ? 'عند الاستلام' : 'الآن'}
@@ -568,103 +523,147 @@ function ReviewStep() {
             <span className="font-label-sm text-label-sm text-muted-rosewood">شامل التوصيل</span>
           </div>
           <span className="font-headline-md text-headline-md font-bold text-imperial-burgundy tabular-nums">
-            {formatNumber(cart.total)} <span className="font-body-sm text-body-sm">د.ع</span>
+            {formatNumber(total)} <span className="font-body-sm text-body-sm">د.ع</span>
           </span>
         </div>
-      </section>
+      </div>
 
-      <section className="rounded-xl bg-surface-container-lowest/80 p-space-md shadow-sm">
+      <div className="rounded-xl bg-surface-container-lowest/80 p-space-md shadow-sm">
         <label className="flex cursor-pointer select-none items-start gap-3">
           <input
+            id="accept-terms"
             type="checkbox"
             checked={draft.acceptTerms}
             onChange={(e) => setAcceptTerms(e.target.checked)}
+            onBlur={() => onBlur('terms')}
+            aria-invalid={!!errors.terms}
+            aria-describedby={errors.terms ? 'accept-terms-error' : undefined}
             className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded-sm accent-imperial-burgundy"
           />
           <span className="font-body-sm text-body-sm leading-relaxed text-warm-ink">
             أوافق على{' '}
             <Link
               href="/policies/shipping"
+              target="_blank"
               className="font-medium text-imperial-burgundy underline decoration-royal-gold underline-offset-4"
             >
               سياسة الشحن والاستبدال
+            </Link>{' '}
+            و
+            <Link
+              href="/policies/terms"
+              target="_blank"
+              className="font-medium text-imperial-burgundy underline decoration-royal-gold underline-offset-4"
+            >
+              شروط الاستخدام
             </Link>
             .
           </span>
         </label>
-      </section>
+        {errors.terms && (
+          <p id="accept-terms-error" role="alert" className="mt-2 flex items-start gap-1.5 font-body-sm text-body-sm text-semantic-error">
+            <Icon name="info" className="mt-0.5 shrink-0 text-[16px]" />
+            <span>{errors.terms}</span>
+          </p>
+        )}
+      </div>
 
-      <div className="mb-2 grid grid-cols-3 gap-2 text-center">
+      <div className="grid grid-cols-3 gap-2 text-center">
         {[
           ['local_shipping', 'توصيل لكل المحافظات'],
           ['published_with_changes', 'استبدال 7 أيام'],
           ['visibility', 'معاينة قبل الدفع'],
         ].map(([icon, label]) => (
           <div key={label} className="flex flex-col items-center justify-center gap-1 rounded-lg bg-surface-container p-2">
-            <Icon name={icon} className="text-[20px] text-antique-gold" />
+            <Icon name={icon!} className="text-[20px] text-antique-gold" />
             <span className="font-label-sm text-label-sm font-semibold text-wine-night">{label}</span>
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 
 /* ───────────── الصفحة ───────────── */
 
-/** مسار الدفع: contact → delivery → payment → review. موبايل بإطار التصميم، وديسكتوب بعمودين. */
-export default function CheckoutPage({ step }: { step: CheckoutStep }) {
+export default function CheckoutPage() {
   const cart = useCart();
   const checkout = useCheckout();
+  const { settings } = useCatalog();
   // الدفع الإلكتروني غير مفعّل بعد: مسودة قديمة محفوظة بطريقة أخرى تعود للدفع عند الاستلام
-  const { draft: savedDraft, setPayment: resetPayment } = checkout;
+  const { draft, setPayment: resetPayment } = checkout;
   useEffect(() => {
-    if (savedDraft.payment !== 'cod') resetPayment('cod');
-  }, [savedDraft.payment, resetPayment]);
+    if (draft.payment !== 'cod') resetPayment('cod');
+  }, [draft.payment, resetPayment]);
   const orders = useOrders();
   const toast = useToast();
   const router = useRouter();
   const mobile = useIsMobile();
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [busy, setBusy] = useState(false);
-
   const placed = useRef(false);
-  const idx = STEPS.findIndex((s) => s.id === step);
+
+  // محافظة أوقفها المالك بعد حفظ المسودة: نعود إلى أول محافظة متاحة
+  const zones = deliverableGovernorates(settings);
+  useEffect(() => {
+    if (zones.length && !zones.some((g) => g.value === draft.delivery.governorate)) checkout.setDelivery({ governorate: zones[0]!.value });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.delivery.governorate, settings.deliveryZones]);
+
+  // يختفي الخطأ فور أن يصبح الحقل صالحاً (دون انتظار ضغط الزر مرة أخرى)
+  useEffect(() => {
+    setErrors((prev) => {
+      const stale = (Object.keys(prev) as FieldName[]).filter((f) => !fieldProblem(f, draft));
+      if (!stale.length) return prev;
+      const next = { ...prev };
+      for (const f of stale) delete next[f];
+      return next;
+    });
+  }, [draft]);
+
   const active = cart.items.filter((i) => i.available);
-  const draft = checkout.draft;
 
   if (!cart.ready) return <div className="min-h-[60vh]" role="status" aria-label="جارٍ التحميل" />;
   if (active.length === 0) return placed.current ? null : <Redirect to="/cart" />;
 
-  const validate = (): boolean => {
-    const next: Record<string, string> = {};
-    if (step === 'contact') {
-      if (draft.contact.name.trim().length < 3) next.name = 'يرجى إدخال الاسم الكامل للمستلم.';
-      if (!isValidIraqiPhone(draft.contact.phone)) next.phone = 'يرجى إدخال رقم هاتف عراقي صحيح (مثال: 0770 123 4567).';
-      if (draft.contact.email && !/^\S+@\S+\.\S+$/.test(draft.contact.email)) next.email = 'صيغة البريد الإلكتروني غير صحيحة.';
-    }
-    if (step === 'delivery') {
-      if (!draft.delivery.district.trim()) next.district = 'يرجى إدخال المدينة أو القضاء.';
-      if (!draft.delivery.landmark.trim())
-        next.landmark = 'يرجى كتابة نقطة دالة واضحة لتسهيل وصول المندوب (مثال: قرب جامع أو مدرسة معروفة).';
-    }
-    setErrors(next);
-    return Object.keys(next).length === 0;
+  // الأجور حسب المحافظة بنفس حساب الخادم
+  const fee = shippingFeeFor(settings, draft.delivery.governorate);
+  const totals = orderTotals(cart.subtotal, cart.coupon?.percent ?? 0, { ...settings, shippingFee: fee });
+  const free = totals.shipping === 0;
+
+  const onBlur = (f: FieldName) => {
+    const problem = fieldProblem(f, draft);
+    setErrors((prev) => {
+      if (!problem && !prev[f]) return prev;
+      const next = { ...prev };
+      if (problem) next[f] = problem;
+      else delete next[f];
+      return next;
+    });
   };
 
-  const goBack = () => router.push(idx > 0 ? STEPS[idx - 1].path : '/cart');
+  const focusField = (f: FieldName) => {
+    const el = document.getElementById(FIELD_IDS[f]);
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  };
 
-  const onContinue = async () => {
-    if (!validate()) return;
-    if (step !== 'review') {
-      router.push(STEPS[idx + 1].path);
-      return;
-    }
-    if (!draft.acceptTerms) {
-      toast.show('يرجى الموافقة على سياسة الشحن والاسترجاع', 'error');
-      return;
-    }
+  const submit = async () => {
     if (busy) return;
+    const found: Partial<Record<FieldName, string>> = {};
+    for (const f of FIELD_ORDER) {
+      const problem = fieldProblem(f, draft);
+      if (problem) found[f] = problem;
+    }
+    setErrors(found);
+    const first = FIELD_ORDER.find((f) => found[f]);
+    if (first) {
+      toast.show('راجعي الحقول المميّزة بالأحمر', 'error');
+      requestAnimationFrame(() => focusField(first));
+      return;
+    }
     setBusy(true);
     try {
       const order = await orders.placeOrder({
@@ -677,52 +676,58 @@ export default function CheckoutPage({ step }: { step: CheckoutStep }) {
       placed.current = true;
       cart.clear();
       cart.removeCoupon();
-      checkout.setAcceptTerms(true);
-      toast.show(`تم استلام طلبك #${order.id} بنجاح`, 'verified');
+      checkout.setAcceptTerms(false);
+      toast.show(`تم استلام طلبكِ #${order.id}`, 'verified');
       router.replace(`/order-success/${order.id}`);
     } catch (e) {
-      toast.show(e instanceof Error ? e.message : 'تعذر إرسال الطلب، حاول مجدداً.', 'error');
+      toast.show(e instanceof Error ? e.message : 'تعذر إرسال الطلب، حاولي مجدداً.', 'error');
       setBusy(false);
     }
   };
 
-  const body =
-    step === 'contact' ? (
-      <ContactStep errors={errors} />
-    ) : step === 'delivery' ? (
-      <DeliveryStep errors={errors} />
-    ) : step === 'payment' ? (
-      <PaymentStep />
-    ) : (
-      <ReviewStep />
-    );
-
-  const totalLabel =
-    step === 'review'
-      ? draft.payment === 'cod'
-        ? 'المستحق عند الاستلام'
-        : 'الإجمالي'
-      : step === 'delivery' || step === 'payment'
-        ? 'المجموع مع الشحن'
-        : 'الإجمالي التقديري';
+  const form = (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      className="flex flex-col gap-10"
+    >
+      <ContactSection errors={errors} onBlur={onBlur} />
+      <DeliverySection errors={errors} onBlur={onBlur} fee={fee} free={free} />
+      <PaymentSection />
+      <Summary shipping={totals.shipping} total={totals.total} free={free} errors={errors} onBlur={onBlur} />
+      {!mobile && (
+        <button
+          type="submit"
+          disabled={busy}
+          className="group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-imperial-burgundy px-6 font-label-lg text-label-lg font-semibold text-ivory-canvas shadow-[0_10px_24px_rgba(78,24,37,0.28)] transition-all hover:bg-burgundy-600 active:translate-y-px disabled:opacity-60"
+        >
+          <span className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_1px_rgba(201,162,75,0.4)]" />
+          <Icon name="lock" className="text-[18px] text-champagne-gold" />
+          <span>{busy ? 'جارٍ الإرسال…' : 'إرسال الطلب'}</span>
+        </button>
+      )}
+    </form>
+  );
 
   if (mobile) {
     return (
       <div className="flex flex-col bg-ivory-canvas text-warm-ink selection:bg-rose-mist selection:text-wine-night">
-        <MobileTopBar back onBack={goBack} title={STEP_TITLES[step]} end={false} heading />
-        <div className="fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top,0px))] z-40 bg-ivory-canvas/95 px-6 pb-3 pt-2 shadow-[0_6px_16px_-8px_rgba(42,3,13,0.12)] backdrop-blur-xl">
-          <Stepper current={step} />
-        </div>
-        <main className="pb-safe relative flex min-h-screen w-full flex-col px-margin-mobile pt-[calc(8rem+env(safe-area-inset-top,0px))]">
-          <div className="flex w-full flex-col pb-32">{body}</div>
+        <MobileTopBar back onBack={() => router.push('/cart')} title="إتمام الطلب" end={false} heading />
+        <main className="relative flex min-h-screen w-full flex-col px-margin-mobile pt-[calc(5rem+env(safe-area-inset-top,0px))]">
+          <div className="flex w-full flex-col pb-32">{form}</div>
         </main>
         <div className="pb-safe fixed bottom-0 left-0 right-0 z-40 bg-ivory-canvas/95 shadow-[0_-4px_24px_rgba(42,3,13,0.06)] backdrop-blur-xl">
-          <div className="mx-auto flex max-w-md items-center justify-between gap-4 px-margin-mobile py-3.5">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-4 px-margin-mobile py-3">
             <div className="flex flex-col text-right">
-              <span className="font-label-sm text-label-sm text-muted-rosewood">{totalLabel}</span>
+              <span className="font-label-sm text-label-sm text-muted-rosewood">
+                {draft.payment === 'cod' ? 'المستحق عند الاستلام' : 'الإجمالي'}
+              </span>
               <div className="flex items-baseline gap-1">
                 <span className="font-headline-md text-headline-md font-bold tracking-tight text-imperial-burgundy tabular-nums">
-                  {formatNumber(cart.total)}
+                  {formatNumber(totals.total)}
                 </span>
                 <span className="font-label-sm text-label-sm font-medium text-antique-gold">د.ع</span>
               </div>
@@ -730,12 +735,11 @@ export default function CheckoutPage({ step }: { step: CheckoutStep }) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void onContinue()}
+              onClick={() => void submit()}
               className="relative flex h-12 max-w-[200px] flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-imperial-burgundy font-label-lg text-label-lg font-medium text-ivory-canvas shadow-[0_4px_16px_rgba(78,24,37,0.3)] transition-all hover:bg-burgundy-600 active:translate-y-px disabled:opacity-60"
             >
-              {step === 'review' && <Icon name="lock" className="text-[18px] text-champagne-gold" />}
-              <span>{CTA[step]}</span>
-              <Icon name="arrow_back" className="text-[18px] text-champagne-gold" />
+              <Icon name="lock" className="text-[18px] text-champagne-gold" />
+              <span>{busy ? 'جارٍ الإرسال…' : 'إرسال الطلب'}</span>
             </button>
           </div>
         </div>
@@ -743,7 +747,7 @@ export default function CheckoutPage({ step }: { step: CheckoutStep }) {
     );
   }
 
-  // الديسكتوب: عمودان (الخطوة + ملخص الطلب)
+  // الديسكتوب: النموذج الكامل + شريط جانبي ثابت بالإجمالي والمساعدة
   return (
     <main className="min-h-[calc(100vh-20rem)] w-full">
       <div className="mx-auto w-full max-w-[1120px] px-6 py-10 lg:py-14">
@@ -758,67 +762,48 @@ export default function CheckoutPage({ step }: { step: CheckoutStep }) {
           <Icon name="chevron_left" className="text-[14px] text-royal-gold/70" />
           <span className="font-body-sm text-body-sm font-medium text-imperial-burgundy">إتمام الطلب</span>
         </nav>
-        <h1 className="mb-6 font-display-lg text-headline-xl font-bold text-deep-oxblood">إتمام الطلب</h1>
-
-        <div className="mb-8 rounded-2xl bg-surface-container-lowest p-6 shadow-sm">
-          <Stepper current={step} />
-        </div>
+        <h1 className="mb-8 font-display-lg text-headline-xl font-bold text-deep-oxblood">إتمام الطلب</h1>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          <section className="rounded-[20px] bg-surface-container-lowest p-6 shadow-[0_8px_30px_rgba(42,3,13,0.06)] lg:col-span-7 lg:p-8">
-            {body}
-            <div className="mt-8 flex items-center justify-between gap-4 border-t border-hairline-burgundy pt-6">
-              <button
-                type="button"
-                onClick={goBack}
-                className="flex items-center gap-2 font-label-lg text-label-lg text-muted-rosewood transition-colors hover:text-imperial-burgundy"
-              >
-                <Icon name="arrow_forward" className="text-[18px]" />
-                {idx > 0 ? 'الخطوة السابقة' : 'العودة إلى السلة'}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void onContinue()}
-                className="group relative flex h-12 min-w-[220px] items-center justify-center gap-2 overflow-hidden rounded-xl bg-imperial-burgundy px-6 font-label-lg text-label-lg font-semibold text-ivory-canvas shadow-[0_10px_24px_rgba(78,24,37,0.28)] transition-all hover:bg-burgundy-600 active:translate-y-px disabled:opacity-60"
-              >
-                <span className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_1px_rgba(201,162,75,0.4)]" />
-                {step === 'review' && <Icon name="lock" className="text-[18px] text-champagne-gold" />}
-                <span>{CTA[step]}</span>
-                <Icon name="arrow_back" className="text-[18px] text-champagne-gold transition-transform group-hover:-translate-x-1" />
-              </button>
-            </div>
-          </section>
+          <div className="rounded-[20px] bg-surface-container-lowest p-6 shadow-[0_8px_30px_rgba(42,3,13,0.06)] lg:col-span-7 lg:p-8">
+            {form}
+          </div>
 
           <aside className="sticky top-28 flex flex-col gap-5 lg:col-span-5">
             <div className="rounded-[20px] bg-surface-container-lowest p-6 shadow-[0_12px_40px_rgba(42,3,13,0.08)]">
               <div className="flex items-center justify-between pb-3">
                 <div className="flex items-center gap-space-xs">
-                  <span className="text-[10px] text-royal-gold">◆</span>
+                  <span aria-hidden="true" className="text-[10px] text-royal-gold">
+                    ◆
+                  </span>
                   <h2 className="font-headline-md text-headline-md font-bold text-deep-oxblood">ملخص الطلب</h2>
                 </div>
                 <Link href="/cart" className="font-label-sm text-label-sm text-imperial-burgundy hover:underline">
                   تعديل السلة
                 </Link>
               </div>
-              <div className="flex flex-col gap-3 border-y border-rose-mist/50 py-4">
-                {active.map((l) => (
-                  <div key={l.key} className="flex items-center gap-3">
-                    <img
-                      src={l.product.image}
-                      alt=""
-                      className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-[0_0_0_1px_rgba(201,162,75,0.35)]"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-label-md text-label-md font-semibold text-deep-oxblood">{l.product.shortName}</p>
-                      <p className="font-label-sm text-label-sm text-muted-rosewood">الكمية: {l.qty}</p>
-                    </div>
-                    <span className="font-label-md text-label-md font-bold text-imperial-burgundy tabular-nums">
-                      {formatNumber(l.lineTotal)}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <ul className="flex flex-col gap-3 border-y border-rose-mist/50 py-4">
+                {active.map((l) => {
+                  const opts = optionsText(l.product.category, l.options);
+                  return (
+                    <li key={l.key} className="flex items-center gap-3">
+                      <img
+                        src={l.product.image}
+                        alt=""
+                        className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-[0_0_0_1px_rgba(201,162,75,0.35)]"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-label-md text-label-md font-semibold text-deep-oxblood">{l.product.shortName}</p>
+                        {opts && <p className="font-label-sm text-label-sm text-on-surface-variant">{opts}</p>}
+                        <p className="font-label-sm text-label-sm text-muted-rosewood">الكمية: {l.qty}</p>
+                      </div>
+                      <span className="whitespace-nowrap font-label-md text-label-md font-bold text-imperial-burgundy tabular-nums">
+                        {formatNumber(l.lineTotal)} د.ع
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
               <div className="flex flex-col gap-2 py-4 font-body-sm text-body-sm text-on-surface-variant">
                 <div className="flex justify-between">
                   <span>المجموع الفرعي</span> <span className="tabular-nums text-warm-ink">{formatNumber(cart.subtotal)} د.ع</span>
@@ -830,13 +815,15 @@ export default function CheckoutPage({ step }: { step: CheckoutStep }) {
                 )}
                 <div className="flex justify-between">
                   <span>التوصيل</span>{' '}
-                  <span className="tabular-nums text-warm-ink">{cart.shipping === 0 ? 'مجاني' : `${formatNumber(cart.shipping)} د.ع`}</span>
+                  <span className="tabular-nums text-warm-ink">{free ? 'مجاني' : `${formatNumber(totals.shipping)} د.ع`}</span>
                 </div>
               </div>
               <div className="flex items-baseline justify-between border-t border-rose-mist/50 pt-4">
-                <span className="font-headline-sm text-headline-sm font-bold text-deep-oxblood">{totalLabel}</span>
+                <span className="font-headline-sm text-headline-sm font-bold text-deep-oxblood">
+                  {draft.payment === 'cod' ? 'المستحق عند الاستلام' : 'الإجمالي'}
+                </span>
                 <span className="whitespace-nowrap font-mono text-[1.5rem] font-bold text-imperial-burgundy tabular-nums">
-                  {formatNumber(cart.total)} د.ع
+                  {formatNumber(totals.total)} د.ع
                 </span>
               </div>
             </div>

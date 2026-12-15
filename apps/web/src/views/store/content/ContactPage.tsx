@@ -27,7 +27,7 @@ const INPUT =
 export default function ContactPage() {
   const contact = useContactLinks();
   const wa = contact.whatsapp('مرحباً آيريس، لدي استفسار');
-  const hasChannels = Boolean(wa || contact.instagram);
+  const hasChannels = Boolean(wa || contact.phone || contact.email || contact.address || contact.instagram);
 
   return (
     <main className="w-full min-h-screen">
@@ -66,7 +66,7 @@ export default function ContactPage() {
                     <div>
                       <h2 className="font-headline-sm text-headline-sm font-semibold text-champagne-gold">المحادثة عبر واتساب</h2>
                       <p dir="ltr" className="text-right font-label-lg text-label-lg text-rose-mist tabular-nums">
-                        {contact.phoneDisplay}
+                        {contact.whatsappDisplay}
                       </p>
                     </div>
                   </div>
@@ -91,6 +91,22 @@ export default function ContactPage() {
                     {contact.phoneDisplay}
                   </span>
                 </ChannelCard>
+              )}
+              {contact.email && (
+                <ChannelCard href={contact.email} icon={<Icon name="mail" className="text-[22px]" />} title="البريد الإلكتروني">
+                  <span dir="ltr">{contact.email.replace('mailto:', '')}</span>
+                </ChannelCard>
+              )}
+              {contact.address && (
+                <div className="flex items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md shadow-[0_8px_30px_rgba(42,3,13,0.05)]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blush-surface text-imperial-burgundy">
+                    <Icon name="location_on" className="text-[22px]" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-label-lg text-label-lg font-semibold text-warm-ink">العنوان</span>
+                    <span className="block font-label-md text-label-md text-muted-rosewood">{contact.address}</span>
+                  </span>
+                </div>
               )}
               {contact.instagram && (
                 <ChannelCard href={contact.instagram} external icon={<Icon name="photo_camera" className="text-[22px]" />} title="إنستغرام">

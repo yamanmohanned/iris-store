@@ -128,33 +128,35 @@ try {
     assert((await page.getByText('قلادة القمر').count()) > 0, 'cart does not show the product');
   });
 
-  await check('checkout validates required fields', async () => {
+  await check('checkout validates required fields and focuses the first invalid one', async () => {
     await page.goto(`${stack.baseUrl}/checkout`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /متابعة إلى التوصيل/ }).click();
+    assert(!(await page.locator('#accept-terms').isChecked()), 'terms checkbox must start unticked');
+    await page
+      .getByRole('button', { name: /إرسال الطلب/ })
+      .first()
+      .click();
     await page.waitForTimeout(400);
-    assert(page.url().endsWith('/checkout'), 'moved on with empty contact form');
+    assert(page.url().endsWith('/checkout'), 'left the checkout with an empty form');
+    assert(await page.evaluate(() => document.activeElement?.id === 'full-name'), 'first invalid field did not get focus');
   });
 
-  await check('checkout (contact → delivery → payment → review) places a cash-on-delivery order', async () => {
+  await check('checkout (one page) places a cash-on-delivery order', async () => {
     await page.fill('#full-name', 'زبون اختبار آلي');
+    await page.fill('#phone-number', '123');
+    await page.locator('#email-address').click();
+    assert((await page.locator('#phone-number-error').count()) > 0, 'phone error should show on blur');
     await page.fill('#phone-number', phone);
+    await page.waitForTimeout(150);
+    assert((await page.locator('#phone-number-error').count()) === 0, 'phone error should clear once the number is valid');
     await page.fill('#email-address', 'customer@example.test');
-    await page.getByRole('button', { name: /متابعة إلى التوصيل/ }).click();
-    await page.waitForURL('**/checkout/delivery');
     await page.fill('#district-field', 'الكرادة');
     await page.fill('#neighborhood-field', 'محلة 905');
     await page.fill('#landmark-field', 'قرب مدرسة الاختبار');
-    await page.getByRole('button', { name: /متابعة إلى الدفع/ }).click();
-    await page.waitForURL('**/checkout/payment');
+    await page.locator('#accept-terms').check();
     await page
-      .locator('main button')
-      .filter({ hasText: /الدفع عند الاستلام/ })
+      .getByRole('button', { name: /إرسال الطلب/ })
       .first()
       .click();
-    await page.getByRole('button', { name: /متابعة إلى المراجعة/ }).click();
-    await page.waitForURL('**/checkout/review');
-    await page.locator('main input[type=checkbox]').check();
-    await page.getByRole('button', { name: /تأكيد الطلب/ }).click();
     await page.waitForURL(/\/order-success\/\d+/, { timeout: 20_000 });
     orderId = Number(page.url().match(/order-success\/(\d+)/)[1]);
     assert(orderId >= 1055, `order number ${orderId} should continue the store's numbering`);

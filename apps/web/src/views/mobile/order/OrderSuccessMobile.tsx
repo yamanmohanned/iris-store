@@ -32,7 +32,7 @@ export default function OrderSuccessMobile() {
         </span>
         <h1 className="font-headline-md text-headline-md font-semibold text-deep-oxblood">شكراً لثقتكِ بنا</h1>
         <p className="mt-1.5 max-w-[300px] font-body-sm text-body-sm leading-relaxed text-muted-rosewood">
-          تم تأكيد طلبكِ، وسنتصل بكِ قريباً لتحديد موعد التوصيل.
+          استلمنا طلبكِ، وسنتصل بكِ أو نراسلكِ على واتساب لتأكيده قبل تجهيزه.
         </p>
         <button
           type="button"

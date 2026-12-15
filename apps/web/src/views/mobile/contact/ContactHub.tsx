@@ -23,7 +23,7 @@ export default function ContactHub() {
   const contact = useContactLinks();
   const faq = topFaq(faqGroups(useCatalog().settings));
   const whatsapp = contact.whatsapp('مرحباً آيريس، لدي استفسار');
-  const hasChannels = Boolean(whatsapp || contact.instagram);
+  const hasChannels = Boolean(whatsapp || contact.phone || contact.email || contact.address || contact.instagram);
 
   return (
     <MobilePage title="تواصل معنا" tab="contact">
@@ -49,7 +49,7 @@ export default function ContactHub() {
                 icon={<WhatsAppIcon className="h-[22px] w-[22px]" />}
                 iconClass="bg-[#E3F4EA] text-[#1F8F4E]"
                 title="واتساب"
-                subtitle={contact.phoneDisplay ?? ''}
+                subtitle={contact.whatsappDisplay ?? ''}
                 ltrSubtitle
               />
             )}
@@ -61,6 +61,25 @@ export default function ContactHub() {
                 title="اتصال هاتفي"
                 subtitle={contact.phoneDisplay ?? ''}
                 ltrSubtitle
+              />
+            )}
+            {contact.email && (
+              <ChannelRow
+                href={contact.email}
+                icon={<Icon name="mail" className="text-[21px]" />}
+                iconClass="bg-blush-surface text-imperial-burgundy"
+                title="البريد الإلكتروني"
+                subtitle={contact.email.replace('mailto:', '')}
+                ltrSubtitle
+              />
+            )}
+            {contact.address && (
+              <ChannelRow
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`}
+                icon={<Icon name="location_on" className="text-[21px]" />}
+                iconClass="bg-parchment text-antique-gold"
+                title="العنوان"
+                subtitle={contact.address}
               />
             )}
             {contact.instagram && (

@@ -8,6 +8,9 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   coupons: {},
   whatsapp: '',
   instagram: '',
+  phone: '',
+  email: '',
+  address: '',
   heroImage: '',
 };
 

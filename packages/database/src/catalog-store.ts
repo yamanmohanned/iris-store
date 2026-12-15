@@ -88,7 +88,11 @@ export async function readSettings(db: Reader): Promise<StoreSettings> {
     coupons: Object.fromEntries(coupons.map((c) => [c.code, { percent: c.percent, label: c.label }])),
     whatsapp: row.whatsapp,
     instagram: row.instagram,
+    phone: row.phone,
+    email: row.email,
+    address: row.address,
     heroImage: row.heroImage,
+    ...(row.deliveryZones ? { deliveryZones: row.deliveryZones as unknown as StoreSettings['deliveryZones'] } : {}),
     ...(row.branding ? { branding: row.branding as unknown as StoreSettings['branding'] } : {}),
   };
 }
@@ -147,6 +151,10 @@ export async function writeSettings(tx: Tx, settings: StoreSettings): Promise<vo
     freeShippingThreshold: settings.freeShippingThreshold,
     whatsapp: settings.whatsapp ?? '',
     instagram: settings.instagram ?? '',
+    phone: settings.phone ?? '',
+    email: settings.email ?? '',
+    address: settings.address ?? '',
+    deliveryZones: settings.deliveryZones ? (settings.deliveryZones as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     heroImage: settings.heroImage ?? '',
     branding: settings.branding ? (settings.branding as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
   };

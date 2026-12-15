@@ -12,7 +12,16 @@ import { cn } from '@/lib/cn';
 import { formatNumber } from '@iris/shared';
 import { productMedia, type MediaItem } from '@iris/shared';
 import NotFoundPage from '@/views/store/system/NotFoundPage';
-import { defaultSizeFor, genericContent, metalOptionsFor, remainingText, swatchStyle } from '@/views/store/product/productOptions';
+import {
+  defaultSizeFor,
+  genericContent,
+  metalOptionsFor,
+  remainingText,
+  sizeTitle,
+  swatchStyle,
+} from '@/views/store/product/productOptions';
+import { WhatsAppIcon } from '@/components/common/WhatsAppIcon';
+import { productOrderMessage, useContactLinks } from '@/lib/contact';
 import { MAX_QTY, useCart } from '@/state/cart';
 import { useToast } from '@/state/toast';
 import { useWishlist } from '@/state/wishlist';
@@ -25,14 +34,6 @@ export default function ProductMobile() {
   if (!product || !isProductVisible(catalog, product)) return <NotFoundPage />;
   return <ProductMobileView key={product.id} product={product} />;
 }
-
-const SIZE_TITLES: Record<string, string> = {
-  necklaces: 'طول السلسلة',
-  rings: 'مقاس الخاتم',
-  bracelets: 'مقاس السوار',
-  earrings: 'المقاس',
-  gifts: 'الخيار',
-};
 
 const METAL_SWATCH_BG: Record<string, string> = {
   gold: 'linear-gradient(135deg,#8A6620,#E9D49C)',
@@ -176,6 +177,7 @@ function ProductMobileView({ product: p }: { product: Product }) {
   const toast = useToast();
   const wishlist = useWishlist();
   const catalog = useCatalog();
+  const waOrder = useContactLinks().whatsapp(productOrderMessage(p));
   const { visibleProducts, settings } = catalog;
   const category = getCategory(catalog, p.category);
 
@@ -333,7 +335,7 @@ function ProductMobileView({ product: p }: { product: Product }) {
 
           {!!p.sizes?.length && (
             <div>
-              <p className="mb-2.5 font-label-lg text-label-lg font-semibold text-deep-oxblood">{SIZE_TITLES[p.category] ?? 'المقاس'}</p>
+              <p className="mb-2.5 font-label-lg text-label-lg font-semibold text-deep-oxblood">{sizeTitle(p.category)}</p>
               <div className="flex flex-wrap gap-2">
                 {p.sizes.map((s) => {
                   const on = s.label === size;
@@ -397,6 +399,18 @@ function ProductMobileView({ product: p }: { product: Product }) {
             </div>
           ))}
         </section>
+
+        {waOrder && (
+          <a
+            href={waOrder}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-surface-container-lowest font-label-lg text-label-lg font-semibold text-warm-ink shadow-[0_0_0_1px_rgba(78,24,37,0.16)] active:bg-blush-surface"
+          >
+            <WhatsAppIcon className="h-5 w-5 text-[#1F8F4E]" />
+            اطلبي عبر واتساب
+          </a>
+        )}
 
         {/* التفاصيل */}
         <section className={cn(MOBILE_CARD, 'mt-4 py-1')}>

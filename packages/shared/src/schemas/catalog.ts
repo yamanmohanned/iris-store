@@ -1,5 +1,6 @@
 import { FONT_FILE_PATTERN, FONT_PRESETS, type Branding, type FontRef } from '../branding.js';
 import { DEFAULT_SETTINGS } from '../catalog.js';
+import { GOVERNORATES, type DeliveryZone } from '../checkout.js';
 import { fail } from '../errors.js';
 import type { Category, Product, ProductContent, StoreSettings } from '../types.js';
 import { arrayDoc, asRecord, boolDoc, cleaned, doc, int, intDoc, isRecord, mediaUrl, objectDoc, slug, str, textDoc } from './fields.js';
@@ -196,14 +197,36 @@ export function cleanSettings(input: unknown): StoreSettings {
     .trim()
     .replace(/^@+/, '');
   if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) fail('اسم حساب إنستغرام غير صالح.');
+  const phone = String(s.phone ?? '').replace(/\D+/g, '');
+  if (phone.length > 15) fail('رقم هاتف المتجر غير صالح.');
+  const email = String(s.email ?? '').trim();
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('البريد الإلكتروني للمتجر غير صالح.');
+  if (email.length > 120) fail('البريد الإلكتروني للمتجر طويل جداً.');
+  const address = String(s.address ?? '').trim();
+  if (address.length > 200) fail('عنوان المتجر أطول من 200 حرف.');
+  const deliveryZones: Record<string, DeliveryZone> = {};
+  if (isRecord(s.deliveryZones)) {
+    for (const g of GOVERNORATES) {
+      const z = s.deliveryZones[g.value];
+      if (!isRecord(z)) continue;
+      const zone: DeliveryZone = {};
+      if (z.fee !== undefined && z.fee !== null && z.fee !== '') zone.fee = int(z.fee, 0, 10_000_000, `أجور التوصيل إلى ${g.value}`);
+      if (z.disabled === true) zone.disabled = true;
+      if (Object.keys(zone).length) deliveryZones[g.value] = zone;
+    }
+  }
   const out: StoreSettings = {
     shippingFee: int(s.shippingFee ?? DEFAULT_SETTINGS.shippingFee, 0, 10_000_000, 'أجور التوصيل'),
     freeShippingThreshold: int(s.freeShippingThreshold ?? DEFAULT_SETTINGS.freeShippingThreshold, 0, 1_000_000_000, 'حد التوصيل المجاني'),
     coupons,
     whatsapp,
     instagram,
+    phone,
+    email,
+    address,
     heroImage: mediaUrl(s.heroImage, 'صورة الغلاف'),
   };
+  if (Object.keys(deliveryZones).length) out.deliveryZones = deliveryZones;
   const branding = cleanBranding(s.branding);
   if (branding) out.branding = branding;
   return out;

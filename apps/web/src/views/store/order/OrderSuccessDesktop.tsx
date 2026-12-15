@@ -71,7 +71,7 @@ export default function OrderSuccessDesktop() {
                         <span className="font-label-md text-label-md text-antique-gold tracking-widest block">تم الاستلام بنجاح</span>
                         <h1 className="font-headline-xl text-headline-xl text-primary leading-tight">استلمنا طلبكِ الفاخر</h1>
                         <p className="font-body-md text-body-md text-on-surface-variant">
-                          شكراً لثقتكِ بآيريس ستور؛ تم تأكيد طلبكِ ونتواصل معكِ قريباً لتحديد موعد التوصيل.
+                          شكراً لثقتكِ بآيريس ستور؛ استلمنا طلبكِ وسنتصل بكِ أو نراسلكِ على واتساب لتأكيده قبل تجهيزه.
                         </p>
                       </div>
                     </div>
@@ -132,7 +132,7 @@ export default function OrderSuccessDesktop() {
                           <div className="w-9 h-9 rounded-full bg-royal-gold text-wine-night flex items-center justify-center shadow-md font-bold">
                             <span className="material-symbols-outlined text-lg">check</span>
                           </div>
-                          <div className="font-label-md text-label-md text-warm-ink font-semibold">تم تأكيد الطلب</div>
+                          <div className="font-label-md text-label-md text-warm-ink font-semibold">تم استلام الطلب</div>
                           <span className="font-label-sm text-label-sm text-antique-gold">{formatDate(order.createdAt)}</span>
                         </div>
                         <div className="flex flex-col items-center text-center space-y-2 relative z-10">

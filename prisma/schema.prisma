@@ -264,6 +264,12 @@ model StoreSettings {
   freeShippingThreshold Int      @map("free_shipping_threshold")
   whatsapp              String   @default("")
   instagram             String   @default("")
+  /// هاتف المتجر العام وبريده وعنوانه (غير هاتف المدير الخاص في users.phone)
+  phone                 String   @default("")
+  email                 String   @default("")
+  address               String   @default("")
+  /// أجور التوصيل أو إيقافه لكل محافظة: { "البصرة": { "fee": 7000 }, "دهوك": { "disabled": true } }
+  deliveryZones         Json?    @map("delivery_zones")
   heroImage             String   @default("") @map("hero_image")
   branding              Json?
   updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)

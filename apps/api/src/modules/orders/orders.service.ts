@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { readSettings, type Tx } from '@iris/database';
 import {
   DomainError,
+  isGovernorate,
   MAX_OPEN_PER_PHONE,
   MAX_PIECES,
   type NewOrderInput,
@@ -9,6 +10,7 @@ import {
   type OrderStatus,
   orderTotals,
   releasesStock,
+  shippingFeeFor,
 } from '@iris/shared';
 import { RateLimitService } from '../../common/rate-limit.service.js';
 import { DB, type Db } from '../../database/database.module.js';
@@ -105,7 +107,15 @@ export class OrdersService {
     const coupon = code ? settings.coupons[code] : undefined;
     if (code && !coupon) throw new DomainError(`القسيمة ${code} لم تعد صالحة. أزلها من السلة وحاول مجدداً.`, 409);
     const subtotal = items.reduce((n, i) => n + i.price * i.qty, 0);
-    const { discount, shipping, total } = orderTotals(subtotal, coupon?.percent ?? 0, settings);
+    const governorate = input.delivery.governorate;
+    if (!isGovernorate(governorate)) throw new DomainError('اختاري المحافظة من القائمة.');
+    if (settings.deliveryZones?.[governorate]?.disabled) {
+      throw new DomainError(`التوصيل إلى ${governorate} متوقف حالياً. تواصلي معنا لترتيب بديل.`, 409);
+    }
+    const { discount, shipping, total } = orderTotals(subtotal, coupon?.percent ?? 0, {
+      ...settings,
+      shippingFee: shippingFeeFor(settings, governorate),
+    });
 
     const customer = await tx.customer.upsert({
       where: { phone },

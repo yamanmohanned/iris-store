@@ -1,4 +1,5 @@
 import type { Branding } from './branding.js';
+import type { DeliveryZone } from './checkout.js';
 
 /** معرّف القسم في الرابط (`/collections/:slug`). الأقسام يضيفها المالك من لوحة الإدارة. */
 export type CategorySlug = string;
@@ -79,6 +80,14 @@ export interface StoreSettings {
   whatsapp?: string;
   /** اسم حساب إنستغرام بلا @ */
   instagram?: string;
+  /** هاتف المتجر العام للاتصال (أرقام دولية بلا +). غير هاتف المدير الخاص بتسجيل الدخول */
+  phone?: string;
+  /** بريد التواصل العام */
+  email?: string;
+  /** عنوان المتجر أو نقطة الاستلام (نص حر) */
+  address?: string;
+  /** أجور التوصيل أو إيقافه حسب المحافظة؛ الغائب = الأجور العامة */
+  deliveryZones?: Record<string, DeliveryZone>;
   /** صورة غلاف الرئيسية على الهاتف */
   heroImage?: string;
   /** الشعار والخطوط (صفحة الإعدادات ← الهوية) */

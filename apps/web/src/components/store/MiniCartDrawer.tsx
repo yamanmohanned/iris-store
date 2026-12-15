@@ -161,7 +161,9 @@ export function MiniCartDrawer() {
             )}
             <div className="flex items-center justify-between font-label-md text-label-md text-muted-rosewood">
               <span>الشحن والتوصيل:</span>
-              <span className="font-semibold text-emerald-800">{shipping === 0 ? 'مجاني لجميع المحافظات' : formatIQD(shipping)}</span>
+              <span className={shipping === 0 ? 'font-semibold text-semantic-success' : 'font-semibold text-warm-ink'}>
+                {shipping === 0 ? 'مجاني لجميع المحافظات' : formatIQD(shipping)}
+              </span>
             </div>
             <div className="h-px bg-royal-gold/25" />
             <div className="flex items-baseline justify-between">

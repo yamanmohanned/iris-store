@@ -14,6 +14,7 @@ import { useToast } from '@/state/toast';
 import { useWishlist } from '@/state/wishlist';
 import { defaultSizeFor, genericContent, metalOptionsFor, remainingText, swatchStyle } from './productOptions';
 import { WhatsAppLink } from '@/components/common/WhatsAppLink';
+import { productOrderMessage } from '@/lib/contact';
 
 const RECENT_KEY = 'iris.recent.v1';
 
@@ -107,7 +108,7 @@ export function ProductView({ product: p }: { product: Product }) {
     window.setTimeout(() => setCopied(false), 1600);
   };
 
-  const waRaw = `مرحباً آيريس، أود طلب ${p.shortName} (${p.sku})`;
+  const waRaw = productOrderMessage(p);
   const shown = gallery[Math.min(index, gallery.length - 1)];
 
   return (
