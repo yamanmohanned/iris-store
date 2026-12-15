@@ -32,7 +32,7 @@ On first start the console prints a **setup code**; open `/admin/login`, enter i
 docker compose up -d --build
 ```
 
-after creating `.env` from [.env.example](.env.example). Full instructions: [docs/DEPLOYMENT-GUIDE.md](docs/DEPLOYMENT-GUIDE.md). This application **cannot run on PHP shared hosting**; it needs a server that can run Docker (or Node.js plus PostgreSQL).
+after creating `.env` from [.env.example](.env.example). Full instructions, including a step-by-step Namecheap domain and DigitalOcean server setup: [docs/DEPLOYMENT-GUIDE.md](docs/DEPLOYMENT-GUIDE.md). This application **cannot run on PHP shared hosting**; it needs a server that can run Docker (or Node.js plus PostgreSQL).
 
 ## Commands
 

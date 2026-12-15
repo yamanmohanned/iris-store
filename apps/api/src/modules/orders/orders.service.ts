@@ -80,6 +80,8 @@ export class OrdersService {
       const p = products.get(line.productId);
       if (!p) throw new DomainError('إحدى القطع لم تعد متوفرة في المتجر. حدّث السلة وحاول مجدداً.', 409);
       if (p.hidden || p.category.hidden) throw new DomainError(`القطعة «${p.shortName}» لم تعد معروضة للبيع.`, 409);
+      // defence in depth: the catalog refuses to show a piece without a price, this keeps an old or hand-edited row from selling for nothing
+      if (p.price <= 0) throw new DomainError(`القطعة «${p.shortName}» غير متاحة للطلب حالياً.`, 409);
       pieces += line.qty;
       if (pieces > MAX_PIECES) throw new DomainError(`الطلب الواحد حتى ${MAX_PIECES} قطعة. للطلبات الأكبر تواصلي معنا مباشرة.`);
       const left = stock.get(p.id)!;

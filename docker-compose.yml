@@ -132,7 +132,8 @@ services:
       api: { condition: service_healthy }
     networks: [internal]
 
-  # nightly pg_dump + uploads archive into ./backups (copy that folder off the server as well)
+  # nightly pg_dump + uploads archive into ./backups (copy that folder off the server as well). Each file is read back before it counts.
+  # One backup now: docker compose run --rm backup --once      Check the newest ones: sh infrastructure/scripts/verify-backup.sh
   backup:
     <<: *hardening
     image: postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35

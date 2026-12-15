@@ -51,6 +51,8 @@ jobs:
         run: pnpm run typecheck
       - name: Unit and integration tests (shared, API against PostgreSQL, web components)
         run: pnpm test
+      - name: Server scripts (backup, deploy, rollback, restore) against stand-ins for docker and pg_dump
+        run: pnpm run test:ops
       - name: Legacy-import tests
         run: pnpm run test:migration
       - name: Every API endpoint is exercised by the integration tests
@@ -120,6 +122,14 @@ jobs:
             echo "OWNER_SETUP_CODE=CI-SMOKE-CODE"
           } > .env
           docker compose config --quiet
+      # SITE_ADDRESS may hold several names (the docs tell owners to serve the bare domain and www together);
+      # the image is the one Compose pins, so this stays correct when Dependabot updates it
+      - name: Caddyfile accepts the domain and www together
+        run: |
+          image="$(docker compose config --images | grep '^caddy')"
+          docker run --rm -e SITE_ADDRESS="example.com, www.example.com" \
+            -v "$PWD/infrastructure/docker/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            "$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Dockerfile lint
         run: |
           docker run --rm -i hadolint/hadolint:v2.12.0 < infrastructure/docker/api.Dockerfile
@@ -137,6 +147,11 @@ jobs:
         run: >-
           docker compose exec -T api node -e
           "const fs=require('node:fs');fs.writeFileSync('/data/uploads/.ci','ok');fs.unlinkSync('/data/uploads/.ci')"
+      # the nightly backup and its check, with the real pg_dump / pg_restore of the PostgreSQL image
+      - name: A backup can be made, read back and verified
+        run: |
+          docker compose run --rm backup --once
+          sh infrastructure/scripts/verify-backup.sh
       - name: Passive security scan and SEO check against the containers
         run: |
           node scripts/qa/security-scan.mjs --base http://localhost

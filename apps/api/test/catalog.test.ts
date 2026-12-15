@@ -135,6 +135,29 @@ describe('المنتجات وتنظيف المدخلات', () => {
     expect((await owner.delete('/admin/products/p-test-1')).status).toBe(404);
   });
 
+  it('منتج بلا سعر يبقى مخفياً: لا يُظهَر ولا يُنشأ ظاهراً إلا بسعر', async () => {
+    const noPrice = seed.products.find((p) => p.hidden && p.price === 0)!;
+    const refused = await owner.patch(`/admin/products/${noPrice.id}`, { hidden: false });
+    expect(refused.status).toBe(400);
+    expect(refused.data.error).toContain('حدّد سعر');
+    expect(productOf(await full(), noPrice.id).hidden).toBe(true);
+    const shown = await owner.patch(`/admin/products/${noPrice.id}`, { hidden: false, price: 12000 });
+    expect(shown.status).toBe(200);
+    expect(productOf(shown.data.catalog, noPrice.id)).toMatchObject({ price: 12000 });
+    expect(productOf(shown.data.catalog, noPrice.id).hidden).toBeFalsy();
+    const created = await owner.post('/admin/products', {
+      ...draft,
+      id: 'p-free',
+      slug: 'free',
+      sku: 'F-1',
+      price: 0,
+      image: '/images/x.jpg',
+    });
+    expect(created.status).toBe(400);
+    // back to the seeded state for the tests that follow
+    expect((await owner.patch(`/admin/products/${noPrice.id}`, { hidden: true, price: 0 })).status).toBe(200);
+  });
+
   it('يحفظ الفيديو ومصدر إنستغرام والألوان، ويحذف الحقول المجهولة', async () => {
     const reply = await owner.patch(`/admin/products/${first.id}`, {
       videos: ['/uploads/2026/10/aaaaaaaaaaaaaaaaaaaa.mp4'],

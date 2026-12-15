@@ -165,6 +165,16 @@ describe('إنشاء الطلب', () => {
     await owner.patch(`/admin/products/${b.id}`, { hidden: false });
   });
 
+  it('قطعة ظاهرة بلا سعر (صف قديم) لا تُباع ← 409 دون حجز', async () => {
+    const original = (await store.db.product.findUniqueOrThrow({ where: { id: b.id } })).price;
+    await store.db.product.update({ where: { id: b.id }, data: { price: 0 } });
+    const before = await stockOf(b.id);
+    const reply = await visitor().post('/orders', orderBody(b.id, phone()));
+    await store.db.product.update({ where: { id: b.id }, data: { price: original } });
+    expect(reply.status).toBe(409);
+    expect(await stockOf(b.id)).toBe(before);
+  });
+
   it('الأجسام الكبيرة في المسارات العامة ← 413', async () => {
     const huge = orderBody(a.id, phone(), { customer: { name: 'x'.repeat(70_000), phone: '07801112298' } });
     expect((await visitor().post('/orders', huge)).status).toBe(413);

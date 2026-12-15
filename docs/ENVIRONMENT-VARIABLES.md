@@ -14,7 +14,7 @@ Copy `.env.example` to `.env` in the repository root. `.env` is ignored by Git a
 | `STORE_TIMEZONE` | no | `Asia/Baghdad` | Report and backup time zone |
 | `LOG_LEVEL` | no | `info` | `fatal` … `trace`, `silent` |
 | `ENABLE_API_DOCS` | no | off in production | Publish Swagger UI |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `NOTIFY_EMAIL` | no | port 587 | New-order e-mail. Without `SMTP_HOST` and `NOTIFY_EMAIL` no mail is sent |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `NOTIFY_EMAIL` | no | port 587 (`.env.example` sets 2525) | New-order e-mail. Without `SMTP_HOST` and `NOTIFY_EMAIL` no mail is sent. DigitalOcean blocks outbound ports 25, 465 and 587: use a provider that offers 2525 there. The API logs at start whether the mail server is reachable |
 | `BACKUP_HOUR`, `BACKUP_KEEP_DAYS` | no | 3, 14 | Nightly backup |
 | `IRIS_API_IMAGE`, `IRIS_WEB_IMAGE` | no | `iris-*:latest` | Used by `rollback.sh` |
 
