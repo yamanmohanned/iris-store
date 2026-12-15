@@ -48,9 +48,9 @@ export default function ContactPage() {
               <Icon name="support_agent" className="text-[18px]" />
               تواصل مباشر مع آيريس
             </span>
-            <h1 className="font-headline-xl text-headline-xl font-bold text-warm-ink">نحن هنا لمساعدتك</h1>
+            <h1 className="font-headline-xl text-headline-xl font-bold text-warm-ink">نحن هنا لمساعدتكِ</h1>
             <p className="mt-space-sm font-body-lg text-body-lg leading-relaxed text-on-surface-variant">
-              اسألنا عن أي قطعة أو مقاس أو طلب، ويسعدنا الرد عليك يومياً من 10 صباحاً حتى 10 مساءً.
+              اسأليننا عن أي قطعة أو مقاس أو طلب، ويسعدنا الرد عليكِ يومياً من 10 صباحاً حتى 10 مساءً.
             </p>
           </div>
 
@@ -127,7 +127,7 @@ export default function ContactPage() {
 
               {!hasChannels && (
                 <p className="rounded-2xl bg-surface-container-lowest p-space-md font-body-md text-body-md leading-relaxed text-on-surface-variant shadow-[0_8px_30px_rgba(42,3,13,0.05)]">
-                  لمتابعة طلب قائم استخدم «تتبع طلبك» برقم الطلب ورقم الهاتف، وستجد إجابات أغلب الأسئلة في صفحة الأسئلة الشائعة.
+                  لمتابعة طلب قائم استخدمي «تتبع طلبك» برقم الطلب ورقم الهاتف، وستجدين إجابات أغلب الأسئلة في صفحة الأسئلة الشائعة.
                 </p>
               )}
             </div>

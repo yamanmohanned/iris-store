@@ -37,13 +37,13 @@ const POLICIES: Record<string, Policy> = {
       },
       {
         heading: 'الدفع عند الاستلام',
-        body: ['يمكنك الدفع نقداً عند الاستلام في كل المحافظات، مع حق التأكد من مطابقة القطعة لطلبكِ قبل الدفع.'],
+        body: ['يمكنكِ الدفع نقداً عند الاستلام في كل المحافظات، مع حق التأكد من مطابقة القطعة لطلبكِ قبل الدفع.'],
       },
       {
         heading: 'الاستبدال والاسترجاع',
         body: [
           'الاستبدال متاح خلال 7 أيام من تاريخ الاستلام، بشرط بقاء القطعة بحالتها الأصلية غير المستخدمة وداخل تغليفها.',
-          'لطلب استبدال أو استرجاع تواصل معنا مع ذكر رقم الطلب، وسنرتّب معك موعد الاستلام والبديل المناسب.',
+          'لطلب استبدال أو استرجاع تواصلي معنا مع ذكر رقم الطلب، وسنرتّب معكِ موعد الاستلام والبديل المناسب.',
         ],
       },
     ],
@@ -176,7 +176,7 @@ export default function PolicyPage() {
             href="/contact"
             className="inline-flex items-center gap-2 rounded-xl bg-imperial-burgundy px-5 py-2.5 font-label-lg text-label-lg text-ivory-canvas hover:bg-burgundy-600"
           >
-            تواصل معنا
+            تواصلي معنا
             <Icon name="arrow_back" className="text-[18px] text-champagne-gold" />
           </Link>
         </div>

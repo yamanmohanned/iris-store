@@ -59,7 +59,7 @@ function NotFoundDesktop() {
                 <div className="w-16 h-px bg-royal-gold/40" />
               </div>
               <p className="text-body-lg font-body-lg text-warm-ink/80 max-w-xl leading-relaxed mt-space-sm mb-space-lg">
-                ربما تغيّر الرابط أو لم تعد القطعة معروضة. ابحث عنها باسمها أو رقمها، أو تصفّح أقسام المتجر.
+                ربما تغيّر الرابط أو لم تعد القطعة معروضة. ابحثي عنها باسمها أو رقمها، أو تصفّحي أقسام المتجر.
               </p>
 
               <form
@@ -106,7 +106,7 @@ function NotFoundDesktop() {
                   className="inline-flex items-center gap-space-sm px-space-lg py-3.5 bg-surface-container-low hover:bg-blush-surface text-imperial-burgundy rounded-xl text-label-lg font-label-lg font-medium transition-colors active:translate-y-px"
                 >
                   <Icon name="support_agent" className="text-[20px] text-antique-gold" />
-                  تواصل معنا
+                  تواصلي معنا
                 </Link>
               </div>
 

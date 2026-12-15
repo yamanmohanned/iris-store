@@ -66,7 +66,7 @@ function FaqDesktop() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="ابحث في الأسئلة… مثل: الاستبدال، مقاس الخاتم، التوصيل"
+                placeholder="ابحثي في الأسئلة… مثل: الاستبدال، مقاس الخاتم، التوصيل"
                 className="w-full bg-deep-oxblood/80 text-surface placeholder:text-rose-mist/60 rounded-xl pr-12 pl-4 py-3.5 font-body-md text-body-md shadow-[0_8px_30px_rgba(42,3,13,0.35)] focus:outline-hidden focus:ring-1 focus:ring-champagne-gold/60"
               />
               <Icon name="search" className="pointer-events-none absolute inset-y-0 right-4 my-auto text-royal-gold" />
@@ -140,7 +140,7 @@ function FaqDesktop() {
               <div className="bg-surface-container-lowest rounded-xl p-space-2xl text-center shadow-[0_8px_30px_rgba(42,3,13,0.05)]">
                 <Icon name="search_off" className="text-[40px] text-rose-mist" />
                 <p className="mt-2 font-headline-sm text-headline-sm text-primary">لا توجد أسئلة مطابقة لـ «{query}»</p>
-                <p className="mt-1 font-body-md text-body-md text-muted-rosewood">جرّب كلمة أخرى أو تواصل معنا مباشرة.</p>
+                <p className="mt-1 font-body-md text-body-md text-muted-rosewood">جرّبي كلمة أخرى أو تواصلي معنا مباشرة.</p>
               </div>
             ) : (
               shown.map((g) => (
@@ -165,7 +165,7 @@ function FaqDesktop() {
                 <div className="space-y-space-xs max-w-lg">
                   <h2 className="font-headline-md text-headline-md text-primary font-semibold">لم تجد إجابتك؟</h2>
                   <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
-                    اسألنا عن أي قطعة أو مقاس أو طلب، ويسعدنا الرد عليك.
+                    اسأليننا عن أي قطعة أو مقاس أو طلب، ويسعدنا الرد عليكِ.
                   </p>
                 </div>
                 <WhatsAppLink className="shrink-0 inline-flex items-center justify-center gap-space-sm px-space-lg py-3.5 rounded-xl bg-imperial-burgundy hover:bg-burgundy-600 text-surface-container-lowest font-label-lg text-label-lg transition-colors shadow-md active:translate-y-px">

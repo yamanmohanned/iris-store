@@ -133,7 +133,7 @@ export default function HomeBottom() {
               <span>استبدال خلال 7 أيام</span> <span className="text-royal-gold text-xs">◆</span>
             </span>{' '}
             <span className="inline-flex items-center gap-space-md">
-              <span>تواصل عبر إنستغرام وواتساب</span> <span className="text-royal-gold text-xs">◆</span>
+              <span>تواصلي عبر إنستغرام وواتساب</span> <span className="text-royal-gold text-xs">◆</span>
             </span>{' '}
             <span className="inline-flex items-center gap-space-md">
               <span>طلاء ثابت وستانلس ستيل</span> <span className="text-royal-gold text-xs">◆</span>
@@ -151,7 +151,7 @@ export default function HomeBottom() {
               <span>استبدال خلال 7 أيام</span> <span className="text-royal-gold text-xs">◆</span>
             </span>{' '}
             <span className="inline-flex items-center gap-space-md">
-              <span>تواصل عبر إنستغرام وواتساب</span> <span className="text-royal-gold text-xs">◆</span>
+              <span>تواصلي عبر إنستغرام وواتساب</span> <span className="text-royal-gold text-xs">◆</span>
             </span>{' '}
             <span className="inline-flex items-center gap-space-md">
               <span>طلاء ثابت وستانلس ستيل</span> <span className="text-royal-gold text-xs">◆</span>
@@ -213,7 +213,7 @@ export default function HomeBottom() {
                   </div>
                   <div className="bg-surface-container-lowest/80 backdrop-blur-sm p-space-md rounded-xl grow shadow-sm transition-all group-hover:shadow-md group-hover:bg-surface-container-lowest">
                     <div className="flex items-baseline justify-between mb-1">
-                      <h3 className="font-headline-sm text-headline-sm text-primary font-bold">اختر قطعتك</h3>
+                      <h3 className="font-headline-sm text-headline-sm text-primary font-bold">اختاري قطعتكِ</h3>
                       <span className="font-label-sm text-label-sm font-semibold text-royal-gold bg-blush-surface px-2.5 py-0.5 rounded-full">
                         خطوة 1
                       </span>

@@ -367,7 +367,7 @@ export function ProductView({ product: p }: { product: Product }) {
                     </span>
                     {savingPct && (
                       <span className="rounded-full bg-blush-surface px-2 py-0.5 font-label-sm text-label-sm font-bold text-imperial-burgundy shadow-sm">
-                        وفر {savingPct}%
+                        وفري <bdi>{savingPct}%</bdi>
                       </span>
                     )}
                   </div>

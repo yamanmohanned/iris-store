@@ -30,7 +30,11 @@ function Badge({ product }: { product: Product }) {
     return <div className={cn(base, 'bg-surface-container-high font-semibold text-muted-rosewood')}>{badgeLabels.soldout}</div>;
   }
   if (pct && (product.badge === 'sale' || !product.badge)) {
-    return <div className={cn(base, 'bg-imperial-burgundy font-bold text-white')}>-{pct}%</div>;
+    return (
+      <div className={cn(base, 'bg-imperial-burgundy font-bold text-white')}>
+        خصم <bdi>{pct}%</bdi>
+      </div>
+    );
   }
   if (product.badge === 'new') {
     return (

@@ -64,9 +64,9 @@ export function StoreFooter() {
           </nav>
 
           <div className="space-y-4 lg:col-span-3">
-            <h3 className="font-headline-sm text-headline-sm font-medium text-champagne-gold">تواصل معنا</h3>
+            <h3 className="font-headline-sm text-headline-sm font-medium text-champagne-gold">تواصلي معنا</h3>
             <p className="font-body-sm text-body-sm text-champagne-gold/70">
-              اسألنا عن أي قطعة أو مقاس أو طلب — يومياً من 10 صباحاً حتى 10 مساءً.
+              اسأليننا عن أي قطعة أو مقاس أو طلب — يومياً من 10 صباحاً حتى 10 مساءً.
             </p>
             <ul className="space-y-2.5 font-body-sm text-body-sm">
               {whatsapp && (

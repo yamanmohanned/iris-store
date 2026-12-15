@@ -107,8 +107,8 @@ export function SearchOverlay() {
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="ابحث بالاسم أو رقم القطعة (مثال: قلادة السفير أو 102)..."
-                aria-label="ابحث في المتجر"
+                placeholder="ابحثي بالاسم أو رقم القطعة…"
+                aria-label="ابحثي في المتجر"
                 className="flex-1 border-0 bg-transparent font-body-xl text-body-xl font-semibold tracking-wide text-warm-ink placeholder:font-body-md placeholder:text-body-md placeholder:font-normal placeholder:text-muted-rosewood/60 focus:outline-hidden focus:ring-0"
               />
               <div className="flex items-center gap-3 pr-2">
