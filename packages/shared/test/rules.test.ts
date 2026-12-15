@@ -132,6 +132,13 @@ describe('المنتج والإعدادات', () => {
     expect(productSchema.safeParse({ ...p, price: -1 }).error?.issues[0]?.message).toBe('سعر المنتج «قلادة» خارج النطاق المسموح.');
   });
 
+  it('منتج بلا سعر لا يظهر للزبائن: يُقبل مخفياً فقط', () => {
+    const base = { id: 'p2', slug: 'ring-1', name: 'خاتم', category: 'c', price: 0, stock: 1 };
+    expect(() => cleanProduct(base)).toThrow('حدّد سعر المنتج «خاتم» قبل إظهاره للزبائن، أو أبقِه مخفياً.');
+    expect(cleanProduct({ ...base, hidden: true })).toMatchObject({ price: 0, hidden: true });
+    expect(cleanProduct({ ...base, price: 3500 }).price).toBe(3500);
+  });
+
   it('القسائم تُوحَّد حروفها ونسبتها محدودة', () => {
     expect(cleanSettings({ coupons: { ' iris10 ': { percent: 10, label: 'x' } }, instagram: '@iris_st0re1' })).toMatchObject({
       coupons: { IRIS10: { percent: 10, label: 'x' } },

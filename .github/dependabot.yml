@@ -17,3 +17,8 @@ updates:
     directory: /infrastructure/docker
     schedule:
       interval: weekly
+  # the PostgreSQL and Caddy images (pinned by digest) live in the Compose files, which the docker ecosystem above does not read
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly

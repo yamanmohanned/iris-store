@@ -145,6 +145,8 @@ export function cleanProduct(input: unknown, position = 0): Product {
     if (sourceUrl) out.sourceUrl = sourceUrl;
   }
   if (p.hidden) out.hidden = true;
+  // a piece with no price must never be on sale: an order for it would be free
+  else if (out.price <= 0) fail(`حدّد سعر ${label} قبل إظهاره للزبائن، أو أبقِه مخفياً.`);
   if (isRecord(p.content)) out.content = cleanContent(p.content, label);
   return out;
 }
