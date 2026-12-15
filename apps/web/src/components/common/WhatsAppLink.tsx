@@ -13,6 +13,7 @@ export function WhatsAppLink({
   className,
   style,
   children,
+  hideWhenUnset,
   'aria-label': ariaLabel,
 }: {
   /** نص الرسالة الجاهز */
@@ -21,9 +22,12 @@ export function WhatsAppLink({
   style?: CSSProperties;
   children: ReactNode;
   'aria-label'?: string;
+  /** بلا رقم في الإعدادات: لا يظهر الرابط (بدل أن يقود إلى صفحة التواصل) */
+  hideWhenUnset?: boolean;
 }) {
   const href = useContactLinks().whatsapp(text ?? 'مرحباً آيريس، لدي استفسار');
   if (!href) {
+    if (hideWhenUnset) return null;
     return (
       <Link href="/contact" className={className} style={style} aria-label={ariaLabel}>
         {children}

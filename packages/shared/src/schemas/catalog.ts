@@ -1,5 +1,6 @@
 import { FONT_FILE_PATTERN, FONT_PRESETS, type Branding, type FontRef } from '../branding.js';
 import { DEFAULT_SETTINGS } from '../catalog.js';
+import { isGovernorate } from '../checkout.js';
 import { fail } from '../errors.js';
 import type { Category, Product, ProductContent, StoreSettings } from '../types.js';
 import { arrayDoc, asRecord, boolDoc, cleaned, doc, int, intDoc, isRecord, mediaUrl, objectDoc, slug, str, textDoc } from './fields.js';
@@ -196,12 +197,29 @@ export function cleanSettings(input: unknown): StoreSettings {
     .trim()
     .replace(/^@+/, '');
   if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) fail('اسم حساب إنستغرام غير صالح.');
+  const phone = String(s.phone ?? '').trim();
+  if (phone && !/^[+\d][\d\s()-]{5,24}$/.test(phone)) fail('رقم الاتصال غير صالح.');
+  const email = String(s.email ?? '').trim();
+  if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) fail('البريد الإلكتروني غير صالح.');
+  const address = str(s.address, 200, false, 'العنوان');
+  const governorateFees: Record<string, number> = {};
+  if (isRecord(s.governorateFees)) {
+    for (const [name, fee] of Object.entries(s.governorateFees)) {
+      if (!isGovernorate(name)) fail(`المحافظة «${name}» غير معروفة.`);
+      if (fee === '' || fee === null || fee === undefined) continue;
+      governorateFees[name] = int(fee, 0, 10_000_000, `أجور توصيل ${name}`);
+    }
+  }
   const out: StoreSettings = {
     shippingFee: int(s.shippingFee ?? DEFAULT_SETTINGS.shippingFee, 0, 10_000_000, 'أجور التوصيل'),
     freeShippingThreshold: int(s.freeShippingThreshold ?? DEFAULT_SETTINGS.freeShippingThreshold, 0, 1_000_000_000, 'حد التوصيل المجاني'),
     coupons,
     whatsapp,
     instagram,
+    phone,
+    email,
+    address,
+    governorateFees,
     heroImage: mediaUrl(s.heroImage, 'صورة الغلاف'),
   };
   const branding = cleanBranding(s.branding);
@@ -266,6 +284,10 @@ export const storeSettingsSchema = cleaned(
     coupons: objectDoc(),
     whatsapp: textDoc(15),
     instagram: textDoc(30),
+    phone: textDoc(25),
+    email: textDoc(120),
+    address: textDoc(200),
+    governorateFees: objectDoc(),
     heroImage: textDoc(500),
   },
   (raw) => {

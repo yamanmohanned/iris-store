@@ -265,6 +265,12 @@ model StoreSettings {
   freeShippingThreshold Int      @map("free_shipping_threshold")
   whatsapp              String   @default("")
   instagram             String   @default("")
+  /// رقم اتصال عام يظهر في صفحة التواصل والتذييل (غير رقم واتساب وغير هاتف دخول الإدارة)
+  phone                 String   @default("")
+  email                 String   @default("")
+  address               String   @default("")
+  /// أجور توصيل خاصة بمحافظات: { "البصرة": 7000 }؛ الغائب = الأجر العام
+  governorateFees       Json     @default("{}") @map("governorate_fees")
   heroImage             String   @default("") @map("hero_image")
   branding              Json?
   updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)

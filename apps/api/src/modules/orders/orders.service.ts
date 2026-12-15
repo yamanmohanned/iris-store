@@ -105,7 +105,7 @@ export class OrdersService {
     const coupon = code ? settings.coupons[code] : undefined;
     if (code && !coupon) throw new DomainError(`القسيمة ${code} لم تعد صالحة. أزلها من السلة وحاول مجدداً.`, 409);
     const subtotal = items.reduce((n, i) => n + i.price * i.qty, 0);
-    const { discount, shipping, total } = orderTotals(subtotal, coupon?.percent ?? 0, settings);
+    const { discount, shipping, total } = orderTotals(subtotal, coupon?.percent ?? 0, settings, input.delivery.governorate);
 
     const customer = await tx.customer.upsert({
       where: { phone },

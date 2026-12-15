@@ -79,6 +79,13 @@ export interface StoreSettings {
   whatsapp?: string;
   /** اسم حساب إنستغرام بلا @ */
   instagram?: string;
+  /** رقم اتصال عام (07… أو دولي) يظهر في صفحة التواصل والتذييل */
+  phone?: string;
+  email?: string;
+  /** عنوان المتجر أو مكان الاستلام إن وُجد */
+  address?: string;
+  /** أجور توصيل خاصة بمحافظات (الاسم كما في قائمة المحافظات → د.ع)؛ الغائب = أجور التوصيل العامة */
+  governorateFees?: Record<string, number>;
   /** صورة غلاف الرئيسية على الهاتف */
   heroImage?: string;
   /** الشعار والخطوط (صفحة الإعدادات ← الهوية) */

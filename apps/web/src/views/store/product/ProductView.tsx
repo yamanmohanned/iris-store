@@ -107,7 +107,8 @@ export function ProductView({ product: p }: { product: Product }) {
     window.setTimeout(() => setCopied(false), 1600);
   };
 
-  const waRaw = `مرحباً آيريس، أود طلب ${p.shortName} (${p.sku})`;
+  const waChosen = [metal && `اللون: ${metal}`, size && `المقاس: ${size}`].filter(Boolean).join('، ');
+  const waRaw = `مرحباً آيريس، أود طلب ${p.shortName} (رمز ${p.sku})${waChosen ? ` — ${waChosen}` : ''}${qty > 1 ? ` × ${qty}` : ''}`;
   const shown = gallery[Math.min(index, gallery.length - 1)];
 
   return (
@@ -549,6 +550,7 @@ export function ProductView({ product: p }: { product: Product }) {
                 <WhatsAppLink
                   className="flex items-center justify-center gap-2 rounded-xl bg-surface-container-low px-space-sm py-3 font-label-md text-label-md font-medium text-warm-ink shadow-sm transition-all hover:bg-blush-surface active:translate-y-px"
                   text={waRaw}
+                  hideWhenUnset
                 >
                   <Icon name="chat" className="text-[20px] text-[#25D366]" /> <span>اطلب عبر واتساب</span>
                 </WhatsAppLink>

@@ -80,8 +80,33 @@ export function StoreFooter() {
                     <WhatsAppIcon className="h-[18px] w-[18px] text-royal-gold" />
                     واتساب
                     <span dir="ltr" className="text-champagne-gold/60 tabular-nums">
+                      {contact.whatsappDisplay}
+                    </span>
+                  </a>
+                </li>
+              )}
+              {contact.phone && (
+                <li>
+                  <a
+                    href={contact.phone}
+                    className="inline-flex items-center gap-2 text-champagne-gold/85 transition-colors hover:text-white"
+                  >
+                    <Icon name="call" className="text-[18px] text-royal-gold" />
+                    اتصال
+                    <span dir="ltr" className="text-champagne-gold/60 tabular-nums">
                       {contact.phoneDisplay}
                     </span>
+                  </a>
+                </li>
+              )}
+              {contact.email && (
+                <li>
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="inline-flex items-center gap-2 text-champagne-gold/85 transition-colors hover:text-white"
+                  >
+                    <Icon name="mail" className="text-[18px] text-royal-gold" />
+                    <span dir="ltr">{contact.email}</span>
                   </a>
                 </li>
               )}

@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "store_settings" ADD COLUMN "phone" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "email" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "address" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "governorate_fees" JSONB NOT NULL DEFAULT '{}';

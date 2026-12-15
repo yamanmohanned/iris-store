@@ -1,9 +1,16 @@
 import { fail } from '../errors.js';
 import { MAX_LINES, MAX_QTY, ORDER_STATUSES, type NewOrderInput, type OrderStatus } from '../orders.js';
+import { isGovernorate } from '../checkout.js';
 import { normalizeIraqiPhone } from '../phone.js';
 import { arrayDoc, asRecord, cleaned, doc, int, isRecord, str, textDoc } from './fields.js';
 
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+
+const governorate = (value: unknown): string => {
+  const name = str(value, 40, true, 'المحافظة');
+  if (!isGovernorate(name)) fail('المحافظة غير معروفة. اختر محافظة من القائمة.');
+  return name;
+};
 
 /** كل حقل بنوعه وطوله، ولا يُخزَّن شيء كما وصل. الأسعار لا تُقبل من المتصفح إطلاقاً. */
 export function cleanOrderInput(input: unknown): NewOrderInput {
@@ -17,7 +24,7 @@ export function cleanOrderInput(input: unknown): NewOrderInput {
   const email = str(c.email, 120);
   if (email && !EMAIL.test(email)) fail('صيغة البريد الإلكتروني غير صحيحة.');
   const delivery: NewOrderInput['delivery'] = {
-    governorate: str(d.governorate, 40, true, 'المحافظة'),
+    governorate: governorate(d.governorate),
     district: str(d.district, 80, true, 'المدينة أو القضاء'),
     neighborhood: str(d.neighborhood, 120, false, 'الحي'),
     landmark: str(d.landmark, 200, true, 'أقرب نقطة دالة'),

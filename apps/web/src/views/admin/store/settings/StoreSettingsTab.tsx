@@ -1,5 +1,6 @@
 'use client';
 
+import { GOVERNORATES, formatNumber } from '@iris/shared';
 import { catalogApi } from '@/lib/adminApi';
 import { useState } from 'react';
 import { ImageField } from '@/components/admin/ImageField';
@@ -23,6 +24,12 @@ export default function StoreSettingsTab() {
   const [threshold, setThreshold] = useState(String(settings.freeShippingThreshold));
   const [whatsapp, setWhatsapp] = useState(settings.whatsapp ?? '');
   const [instagram, setInstagram] = useState(settings.instagram ?? '');
+  const [phone, setPhone] = useState(settings.phone ?? '');
+  const [email, setEmail] = useState(settings.email ?? '');
+  const [address, setAddress] = useState(settings.address ?? '');
+  const [fees, setFees] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(settings.governorateFees ?? {}).map(([k, v]) => [k, String(v)])),
+  );
   const [hero, setHero] = useState(settings.heroImage ?? '');
   const [coupons, setCoupons] = useState(() =>
     Object.entries(settings.coupons).map(([code, c]) => ({ code, percent: String(c.percent), label: c.label })),
@@ -36,6 +43,14 @@ export default function StoreSettingsTab() {
           freeShippingThreshold: Number(digits(threshold) || 0),
           whatsapp: digits(whatsapp),
           instagram: instagram.trim().replace(/^@/, ''),
+          phone: phone.trim(),
+          email: email.trim(),
+          address: address.trim(),
+          governorateFees: Object.fromEntries(
+            Object.entries(fees)
+              .filter(([, v]) => digits(v) !== '')
+              .map(([k, v]) => [k, Number(digits(v))]),
+          ),
           heroImage: hero,
           coupons: Object.fromEntries(
             coupons
@@ -72,8 +87,37 @@ export default function StoreSettingsTab() {
           <Field label="توصيل مجاني للطلبات من (د.ع)" hint="اكتب 0 لإيقاف التوصيل المجاني.">
             <input className={inputClass} dir="ltr" inputMode="numeric" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
           </Field>
-          <Field label="رقم واتساب المتجر" hint="بالصيغة الدولية بلا أصفار، مثل 9647701234567.">
+          <Field
+            label="رقم واتساب المتجر"
+            hint="بالصيغة الدولية بلا أصفار، مثل 9647701234567. تذهب إليه أزرار «اطلب عبر واتساب» برسالة جاهزة فيها اسم القطعة ورمزها."
+          >
             <input className={inputClass} dir="ltr" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+          </Field>
+          <Field
+            label="رقم الاتصال العام"
+            hint="يظهر في صفحة التواصل وأسفل الموقع. إن تركته فارغاً يُستخدم رقم واتساب. وهو غير هاتف دخولك الخاص (حسابي)."
+          >
+            <input
+              className={inputClass}
+              dir="ltr"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0770 123 4567"
+            />
+          </Field>
+          <Field label="البريد الإلكتروني للتواصل" hint="اختياري؛ يظهر في صفحة التواصل وأسفل الموقع.">
+            <input
+              className={inputClass}
+              dir="ltr"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="hello@example.com"
+            />
+          </Field>
+          <Field label="العنوان" hint="اختياري؛ مكان المتجر أو الاستلام إن وُجد.">
+            <input className={inputClass} value={address} onChange={(e) => setAddress(e.target.value)} />
           </Field>
           <Field label="حساب إنستغرام" hint="اسم الحساب فقط، مثل iris_st0re1 — يظهر في صفحة «تواصل معنا» وأسفل الموقع.">
             <input
@@ -84,6 +128,30 @@ export default function StoreSettingsTab() {
               placeholder="iris_st0re1"
             />
           </Field>
+        </Card>
+
+        <Card className="flex flex-col gap-3 xl:col-span-2">
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-deep-oxblood">أجور التوصيل حسب المحافظة</h2>
+          <p className="font-body-sm text-body-sm text-muted-rosewood">
+            اترك الخانة فارغة لتطبيق الأجور العامة ({formatNumber(Number(digits(fee) || 0))} د.ع). التوصيل المجاني فوق الحد المحدد يسري على
+            كل المحافظات.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {GOVERNORATES.map((g) => (
+              <label key={g.value} className="flex items-center gap-2 rounded-xl bg-blush-surface/50 px-3 py-2">
+                <span className="min-w-0 flex-1 truncate font-label-md text-label-md text-warm-ink">{g.label}</span>
+                <input
+                  aria-label={`أجور التوصيل إلى ${g.value}`}
+                  className={cn(inputClass, 'w-28 py-1.5 text-left')}
+                  dir="ltr"
+                  inputMode="numeric"
+                  placeholder={String(Number(digits(fee) || 0))}
+                  value={fees[g.value] ?? ''}
+                  onChange={(e) => setFees({ ...fees, [g.value]: e.target.value })}
+                />
+              </label>
+            ))}
+          </div>
         </Card>
 
         <Card className="flex flex-col gap-4">

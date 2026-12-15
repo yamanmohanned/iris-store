@@ -76,6 +76,11 @@ export async function readProduct(db: Reader, id: string): Promise<Product | nul
   return row ? toProduct(row) : null;
 }
 
+const fees = (v: unknown): Record<string, number> =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => Number.isInteger(e[1])))
+    : {};
+
 export async function readSettings(db: Reader): Promise<StoreSettings> {
   const [row, coupons] = await Promise.all([
     db.storeSettings.findUnique({ where: { id: 1 } }),
@@ -88,6 +93,10 @@ export async function readSettings(db: Reader): Promise<StoreSettings> {
     coupons: Object.fromEntries(coupons.map((c) => [c.code, { percent: c.percent, label: c.label }])),
     whatsapp: row.whatsapp,
     instagram: row.instagram,
+    phone: row.phone,
+    email: row.email,
+    address: row.address,
+    governorateFees: fees(row.governorateFees),
     heroImage: row.heroImage,
     ...(row.branding ? { branding: row.branding as unknown as StoreSettings['branding'] } : {}),
   };
@@ -147,6 +156,10 @@ export async function writeSettings(tx: Tx, settings: StoreSettings): Promise<vo
     freeShippingThreshold: settings.freeShippingThreshold,
     whatsapp: settings.whatsapp ?? '',
     instagram: settings.instagram ?? '',
+    phone: settings.phone ?? '',
+    email: settings.email ?? '',
+    address: settings.address ?? '',
+    governorateFees: (settings.governorateFees ?? {}) as Prisma.InputJsonValue,
     heroImage: settings.heroImage ?? '',
     branding: settings.branding ? (settings.branding as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
   };

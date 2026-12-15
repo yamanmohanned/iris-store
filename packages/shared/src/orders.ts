@@ -90,13 +90,19 @@ export interface NewOrderInput {
 export interface ShippingRules {
   shippingFee: number;
   freeShippingThreshold: number;
+  /** أجور خاصة بمحافظات؛ الغائب = shippingFee */
+  governorateFees?: Record<string, number>;
 }
 
+/** أجور التوصيل لمحافظة (قبل شرط التوصيل المجاني). */
+export const shippingFeeFor = (rules: ShippingRules, governorate?: string): number =>
+  (governorate ? rules.governorateFees?.[governorate] : undefined) ?? rules.shippingFee;
+
 /** الخصم والتوصيل والإجمالي — الحساب نفسه في السلة (للعرض) وفي الخادم (المعتمد). */
-export function orderTotals(subtotal: number, couponPercent: number, rules: ShippingRules) {
+export function orderTotals(subtotal: number, couponPercent: number, rules: ShippingRules, governorate?: string) {
   const discount = couponPercent > 0 ? Math.round((subtotal * couponPercent) / 100) : 0;
   const afterDiscount = subtotal - discount;
   const hasFree = rules.freeShippingThreshold > 0;
-  const shipping = hasFree && afterDiscount >= rules.freeShippingThreshold ? 0 : rules.shippingFee;
+  const shipping = hasFree && afterDiscount >= rules.freeShippingThreshold ? 0 : shippingFeeFor(rules, governorate);
   return { discount, afterDiscount, shipping, total: afterDiscount + shipping };
 }
