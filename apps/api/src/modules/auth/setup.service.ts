@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
-import { DomainError, type ownerSetupSchema } from '@iris/shared';
+import { DomainError, passwordProblem, toE164Iraqi, USERNAME_PATTERN, type ownerSetupSchema } from '@iris/shared';
 import type { z } from 'zod';
 import { randomHex, safeEqual, setupCode, sha256 } from '../../common/crypto.js';
 import { ENV, type Env } from '../../config/config.module.js';
@@ -27,7 +27,42 @@ export class SetupService implements OnApplicationBootstrap {
   }
 
   async onApplicationBootstrap(): Promise<void> {
-    if (await this.required()) await this.issueCode();
+    if (!(await this.required())) return;
+    if (!(await this.seedFromEnv())) await this.issueCode();
+  }
+
+  /**
+   * حساب المالك الأول من متغيرات البيئة (ADMIN_USERNAME وADMIN_INITIAL_PASSWORD، ويُستحسن ADMIN_PHONE وADMIN_NAME)
+   * بدل رمز الإعداد. كلمة المرور مؤقتة: لا يعمل شيء في اللوحة حتى تُغيَّر عند أول دخول، ولا يُعاد الزرع بعد وجود مالك.
+   * إن كانت القيم غير صالحة يُسجَّل السبب ويُعتمد رمز الإعداد.
+   */
+  private async seedFromEnv(): Promise<boolean> {
+    const { ADMIN_USERNAME: username, ADMIN_INITIAL_PASSWORD: password, ADMIN_PHONE: rawPhone, ADMIN_NAME: name } = this.env;
+    if (!username && !password) return false;
+    const login = (username ?? '').toLowerCase();
+    const phone = rawPhone ? toE164Iraqi(rawPhone) : null;
+    const problem = !USERNAME_PATTERN.test(login)
+      ? 'ADMIN_USERNAME must be 3-32 lowercase letters, digits or . _ -'
+      : !password
+        ? 'ADMIN_INITIAL_PASSWORD is missing'
+        : (passwordProblem(password, login) ?? (rawPhone && !phone ? 'ADMIN_PHONE is not a valid Iraqi number' : null));
+    if (problem || !password) {
+      this.log.error(`ADMIN_* variables ignored: ${problem}. Falling back to the one-time setup code.`);
+      return false;
+    }
+    try {
+      await this.createOwner(
+        { username: login, name: name ?? 'المالك', password, ...(phone ? { phone } : {}) },
+        { mustChangePassword: true },
+      );
+    } catch (err) {
+      if (err instanceof DomainError && err.status === 409) return true;
+      throw err;
+    }
+    this.log.warn(
+      `Owner account "${login}" created from ADMIN_* variables. Sign in and change the temporary password; then remove ADMIN_INITIAL_PASSWORD from the environment.`,
+    );
+    return true;
   }
 
   /** يولّد رمزاً جديداً (أو يعتمد OWNER_SETUP_CODE) ويطبعه في السجل. */
@@ -44,14 +79,20 @@ export class SetupService implements OnApplicationBootstrap {
     return code;
   }
 
-  async createOwner(input: z.output<typeof ownerSetupSchema>) {
+  /** `code` مطلوب في مسار رمز الإعداد فقط؛ الزرع من البيئة يمرّ بلا رمز. */
+  async createOwner(
+    input: Omit<z.output<typeof ownerSetupSchema>, 'code' | 'phone'> & { code?: string; phone?: string },
+    options: { mustChangePassword?: boolean } = {},
+  ) {
     const passwordHash = await this.passwords.hash(input.password);
     return this.db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('owner-setup', 0))`;
       if ((await tx.user.count({ where: { role: 'owner' } })) > 0) throw new DomainError('حساب المالك موجود. سجّل الدخول.', 409);
-      const stored = await tx.ownerSetupCode.findUnique({ where: { id: 1 } });
-      if (!stored || !safeEqual(stored.codeHash, sha256(input.code)))
-        throw new DomainError('رمز الإعداد غير صحيح. انسخه من سجل الخادم.', 403);
+      if (input.code !== undefined) {
+        const stored = await tx.ownerSetupCode.findUnique({ where: { id: 1 } });
+        if (!stored || !safeEqual(stored.codeHash, sha256(input.code)))
+          throw new DomainError('رمز الإعداد غير صحيح. انسخه من سجل الخادم.', 403);
+      }
       if (await tx.user.findUnique({ where: { username: input.username } })) throw new DomainError('اسم الدخول مستخدم لموظف آخر.', 409);
       const user = await tx.user.create({
         data: {
@@ -65,7 +106,9 @@ export class SetupService implements OnApplicationBootstrap {
           categoriesAccess: 'edit',
           settingsAccess: 'edit',
           passwordHash,
-          lastLoginAt: new Date(),
+          phone: input.phone ?? null,
+          mustChangePassword: options.mustChangePassword ?? false,
+          lastLoginAt: options.mustChangePassword ? null : new Date(),
         },
       });
       await tx.ownerSetupCode.deleteMany({});

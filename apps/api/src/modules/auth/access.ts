@@ -7,6 +7,7 @@ import type { Actor } from './sessions.js';
 export const PUBLIC_KEY = 'iris:public';
 export const OWNER_KEY = 'iris:owner';
 export const CAN_KEY = 'iris:can';
+export const TEMP_PASSWORD_KEY = 'iris:temp-password';
 
 export interface Requirement {
   /** يكفي تحقق أي واحدة منها */
@@ -21,6 +22,9 @@ const secured = [
   ApiUnauthorizedResponse({ description: 'لا توجد جلسة' }),
   ApiForbiddenResponse({ description: 'بلا صلاحية' }),
 ];
+
+/** المسار مسموح لحساب بكلمة مرور مؤقتة (تغيير كلمة المرور نفسه). كل ما عداه يُحجب حتى تُغيَّر. */
+export const AllowTemporaryPassword = () => SetMetadata(TEMP_PASSWORD_KEY, true);
 
 export const OwnerOnly = () => applyDecorators(SetMetadata(OWNER_KEY, true), ...secured);
 

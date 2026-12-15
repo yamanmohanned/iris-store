@@ -16,6 +16,8 @@ export interface OwnerSetup {
   name: string;
   username: string;
   password: string;
+  /** هاتف الاستعادة (اختياري) */
+  phone?: string;
 }
 
 interface Session {
@@ -32,6 +34,8 @@ interface AdminAuthContextValue {
   isOwner: boolean;
   /** هل يملك الحساب الحالي هذا المستوى من الصلاحية؟ (التعديل يتضمن العرض) */
   can: (section: Section, level?: Exclude<Access, 'none'>) => boolean;
+  /** تغيير هاتف الدخول للحساب الحالي (يتطلب كلمة المرور الحالية). */
+  changePhone: (phone: string, password: string) => Promise<void>;
   /** تسجيل الدخول على الخادم (جلسة بملف تعريف ارتباط HttpOnly). يرمي خطأ برسالة عربية عند الفشل. */
   signIn: (username: string, password: string) => Promise<void>;
   setupOwner: (input: OwnerSetup) => Promise<void>;
@@ -91,6 +95,14 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     await api('auth/password', { method: 'POST', body: { current, next } });
   }, []);
 
+  const changePhone = useCallback(
+    async (phone: string, password: string) => {
+      const { admin } = await api<{ admin: AdminProfile }>('auth/phone', { method: 'POST', body: { phone, password } });
+      queryClient.setQueryData<Session>(ADMIN_KEYS.session, { admin, setupRequired: false });
+    },
+    [queryClient],
+  );
+
   const admin = session.data?.admin ?? null;
   const stage: Stage = session.isPending ? 'checking' : admin ? 'in' : 'out';
   const setupRequired = !!session.data?.setupRequired;
@@ -106,9 +118,10 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       setupOwner,
       signOut,
       changePassword,
+      changePhone,
       refresh,
     }),
-    [admin, stage, setupRequired, signIn, setupOwner, signOut, changePassword, refresh],
+    [admin, stage, setupRequired, signIn, setupOwner, signOut, changePassword, changePhone, refresh],
   );
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;
 }

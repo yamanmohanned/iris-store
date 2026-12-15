@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Button, Card, Field, inputClass } from '@/components/admin/ui';
 import { Icon } from '@/components/common/Icon';
 import { cn } from '@/lib/cn';
-import { ACCESS_LABELS, passwordProblem, SECTION_LABELS, SECTIONS } from '@iris/shared';
+import { ACCESS_LABELS, formatE164Iraqi, MIN_PASSWORD, passwordProblem, SECTION_LABELS, SECTIONS, toE164Iraqi } from '@iris/shared';
 import { useAdminAuth } from '@/state/adminAuth';
 import { useToast } from '@/state/toast';
 import { SettingsHeader } from './SettingsLayout';
@@ -30,7 +30,8 @@ export default function AccountSettings() {
           </div>
           {isOwner ? (
             <p className="font-body-sm text-body-sm text-muted-rosewood">
-              حساب المالك يملك كل الصلاحيات. إن نُسيت كلمة مروره فتُعاد من خادم المتجر (انظر دليل النشر).
+              حساب المالك يملك كل الصلاحيات. إن نُسيت كلمة المرور فاستعدها برمز يصل إلى هاتفك الخاص من صفحة الدخول («نسيت كلمة المرور؟»)؛
+              لذلك أبقِ هاتفك محدَّثاً هنا.
             </p>
           ) : (
             <ul className="flex flex-col gap-1.5">
@@ -54,6 +55,7 @@ export default function AccountSettings() {
           )}
         </Card>
         <PasswordCard />
+        <PhoneCard />
       </div>
     </>
   );
@@ -103,7 +105,7 @@ function PasswordCard() {
             onChange={(e) => setCurrent(e.target.value)}
           />
         </Field>
-        <Field label="كلمة المرور الجديدة" hint="8 أحرف على الأقل، ليست شائعة ولا أرقاماً متتالية ولا تحتوي اسم الدخول.">
+        <Field label="كلمة المرور الجديدة" hint={`${MIN_PASSWORD} أحرف على الأقل، ليست شائعة ولا أرقاماً متتالية ولا تحتوي اسم الدخول.`}>
           <input
             type="password"
             autoComplete="new-password"
@@ -125,6 +127,79 @@ function PasswordCard() {
         </Field>
         <Button type="submit" variant="secondary" icon="lock_reset" busy={busy} disabled={!current || !next} className="self-start">
           تغيير كلمة المرور
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+/**
+ * هاتف الدخول واستعادة كلمة المرور: خاص بهذا الحساب، منفصل تماماً عن رقم واتساب المتجر الذي يراه الزبائن
+ * (يُضبط من «إعدادات المتجر»). لا يظهر في أي صفحة عامة.
+ */
+function PhoneCard() {
+  const { admin, changePhone } = useAdminAuth();
+  const toast = useToast();
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!toE164Iraqi(phone)) return setError('أدخل رقماً عراقياً صحيحاً، مثال: 0770 123 4567');
+    setError(undefined);
+    setBusy(true);
+    try {
+      await changePhone(phone, password);
+      toast.show('تم حفظ رقم الهاتف', 'smartphone');
+      setPhone('');
+      setPassword('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذر حفظ الرقم');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        <h3 className="font-headline-sm text-headline-sm font-semibold text-deep-oxblood">هاتف الدخول والاستعادة</h3>
+        <p className="font-body-sm text-body-sm text-muted-rosewood">
+          {admin?.phone ? (
+            <>
+              الرقم الحالي: <span dir="ltr">{formatE164Iraqi(admin.phone)}</span>
+            </>
+          ) : (
+            'لم يُضبط رقم بعد: لن تستطيع استعادة كلمة المرور برسالة قصيرة.'
+          )}{' '}
+          يُستخدم لتسجيل الدخول ولإرسال رمز الاستعادة، ولا يظهر للزبائن.
+        </p>
+        <Field label="الرقم الجديد">
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+            placeholder="0770 123 4567"
+            className={inputClass}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </Field>
+        <Field label="كلمة المرور الحالية" error={error}>
+          <input
+            type="password"
+            autoComplete="current-password"
+            dir="ltr"
+            className={inputClass}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </Field>
+        <Button type="submit" variant="secondary" icon="smartphone" busy={busy} disabled={!phone || !password} className="self-start">
+          حفظ الرقم
         </Button>
       </form>
     </Card>

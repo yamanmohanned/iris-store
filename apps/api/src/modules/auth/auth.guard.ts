@@ -2,10 +2,11 @@ import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@ne
 import { Reflector } from '@nestjs/core';
 import { allows, DomainError } from '@iris/shared';
 import type { Request } from 'express';
-import { CAN_KEY, OWNER_KEY, PUBLIC_KEY, type Requirement } from './access.js';
+import { CAN_KEY, OWNER_KEY, PUBLIC_KEY, TEMP_PASSWORD_KEY, type Requirement } from './access.js';
 import { SessionService, type Actor } from './sessions.js';
 
 export const SESSION_EXPIRED = 'انتهت الجلسة. يرجى تسجيل الدخول من جديد.';
+export const PASSWORD_CHANGE_REQUIRED = 'يجب تغيير كلمة المرور المؤقتة قبل متابعة استخدام لوحة الإدارة.';
 export const FORBIDDEN = 'لا تملك صلاحية لهذا الإجراء. اطلبها من مالك المتجر.';
 
 /** الرفض هو الأصل: مسار بلا Public يتطلب جلسة، وصلاحياته تُقرأ من قاعدة البيانات في كل طلب. */
@@ -23,6 +24,9 @@ export class AuthGuard implements CanActivate {
     const actor = await this.sessions.actor(req);
     if (!actor) throw new DomainError(SESSION_EXPIRED, 401);
     req.admin = actor;
+    if (actor.mustChangePassword && !this.reflector.getAllAndOverride<boolean>(TEMP_PASSWORD_KEY, targets)) {
+      throw new DomainError(PASSWORD_CHANGE_REQUIRED, 403);
+    }
     if (this.reflector.getAllAndOverride<boolean>(OWNER_KEY, targets) && actor.role !== 'owner') throw new DomainError(FORBIDDEN, 403);
     const need = this.reflector.getAllAndOverride<Requirement>(CAN_KEY, targets);
     if (need && !need.anyOf.some((n) => allows(actor.permissions, n.section, n.level))) throw new DomainError(FORBIDDEN, 403);

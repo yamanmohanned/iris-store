@@ -78,6 +78,14 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
       NOTIFY_EMAIL: ${NOTIFY_EMAIL:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-console}
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_SENDER: ${SMS_SENDER:-}
+      SMS_API_URL: ${SMS_API_URL:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_PHONE: ${ADMIN_PHONE:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
     volumes:
       - uploads:/data/uploads
     depends_on:
@@ -165,7 +173,8 @@ services:
     cap_drop: [ALL]
     read_only: true
     tmpfs: [/tmp]
-    entrypoint: [node, scripts/migration/import-legacy.mjs, --source, /legacy/data, --uploads, /legacy/uploads, --backup-dir, /data/migration-backups]
+    entrypoint:
+      [node, scripts/migration/import-legacy.mjs, --source, /legacy/data, --uploads, /legacy/uploads, --backup-dir, /data/migration-backups]
     environment:
       DATABASE_URL: postgresql://iris:${POSTGRES_PASSWORD}@postgres:5432/iris
       APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env (at least 32 random characters)}

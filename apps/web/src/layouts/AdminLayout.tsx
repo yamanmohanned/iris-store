@@ -30,6 +30,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
   if (!admin) return <Redirect to={`/admin/login?from=${encodeURIComponent(pathname)}`} />;
+  // كلمة مرور مؤقتة: لا شيء في اللوحة قبل تغييرها (والخادم يحجب كل مساراتها أيضاً)
+  if (admin.mustChangePassword) return <Redirect to="/admin/set-password" />;
 
   return (
     <ConfirmProvider>

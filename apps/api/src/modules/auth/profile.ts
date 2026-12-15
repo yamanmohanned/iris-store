@@ -24,6 +24,8 @@ export function profileOf(u: User): AdminProfile {
     title: u.title || (owner ? 'المالك' : 'موظف'),
     role: u.role,
     permissions: owner ? FULL_ACCESS : permissionsOf(u),
+    phone: u.phone,
+    mustChangePassword: u.mustChangePassword,
   };
 }
 

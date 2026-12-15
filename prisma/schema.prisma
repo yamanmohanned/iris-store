@@ -67,13 +67,33 @@ model User {
   passwordHash     String      @map("password_hash")
   /// يرتفع عند تغيير كلمة المرور أو الإيقاف فتنتهي الجلسات الأقدم
   sessionVersion   Int         @default(1) @map("session_version")
+  /// هاتف الدخول واستعادة كلمة المرور (E.164: +9647XXXXXXXXX). خاص بالحساب، منفصل عن رقم واتساب المتجر العام.
+  phone            String?     @unique
+  /// حساب بكلمة مرور مؤقتة: لا يعمل شيء في اللوحة حتى تُغيَّر
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
   active           Boolean     @default(true)
   createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime?   @map("updated_at") @db.Timestamptz(3)
   lastLoginAt      DateTime?   @map("last_login_at") @db.Timestamptz(3)
   sessions         Session[]
+  resetCode        PasswordResetCode?
 
   @@map("users")
+}
+
+/// رمز استعادة كلمة المرور بالرسائل القصيرة: بصمة الرمز فقط (HMAC)، رمز فعّال واحد لكل حساب.
+model PasswordResetCode {
+  id        Int      @id @default(autoincrement())
+  userId    String   @unique @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String   @map("code_hash")
+  /// محاولات خاطئة؛ عند 5 يُلغى الرمز
+  attempts  Int      @default(0)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("password_reset_codes")
 }
 
 model Session {

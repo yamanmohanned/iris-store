@@ -48,6 +48,20 @@ const envSchema = z.object({
   MAIL_FROM: optionalText,
   /** Address that receives an email for every new order. */
   NOTIFY_EMAIL: optionalText,
+  /**
+   * SMS gateway for password-reset codes: `console` (development: the code is logged, nothing is sent),
+   * `twilio` (SMS_API_KEY = "AccountSID:AuthToken"; SMS_SENDER = sender number, alphanumeric id or MG… messaging service),
+   * or `http` (a local gateway: POST JSON {to, from, text} to SMS_API_URL with "Authorization: Bearer SMS_API_KEY").
+   */
+  SMS_PROVIDER: z.enum(['console', 'twilio', 'http']).default('console'),
+  SMS_API_KEY: optionalText,
+  SMS_SENDER: optionalText,
+  SMS_API_URL: optionalText,
+  /** Optional first-run owner account (instead of the printed setup code). The password must be changed at first sign-in. */
+  ADMIN_USERNAME: optionalText,
+  ADMIN_NAME: optionalText,
+  ADMIN_PHONE: optionalText,
+  ADMIN_INITIAL_PASSWORD: optionalText,
 });
 
 export type Env = z.infer<typeof envSchema> & { uploadDir: string; apiDocs: boolean };
@@ -61,6 +75,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const env = parsed.data;
   if (env.NODE_ENV === 'production' && /change[-_ ]?me|example|local-only/i.test(env.APP_SECRET)) {
     throw new Error('APP_SECRET still holds a placeholder value; set a random secret before running in production.');
+  }
+  if (env.SMS_PROVIDER !== 'console' && (!env.SMS_API_KEY || !env.SMS_SENDER)) {
+    throw new Error(`SMS_PROVIDER=${env.SMS_PROVIDER} needs SMS_API_KEY and SMS_SENDER.`);
+  }
+  if (env.SMS_PROVIDER === 'twilio' && !/^[^:\s]+:[^:\s]+$/.test(env.SMS_API_KEY ?? '')) {
+    throw new Error('SMS_API_KEY for twilio must be "AccountSID:AuthToken".');
+  }
+  if (env.SMS_PROVIDER === 'http' && !/^https:\/\//.test(env.SMS_API_URL ?? '')) {
+    throw new Error('SMS_PROVIDER=http needs an https SMS_API_URL.');
   }
   return { ...env, uploadDir: resolve(env.UPLOAD_DIR), apiDocs: env.ENABLE_API_DOCS ?? env.NODE_ENV !== 'production' };
 }

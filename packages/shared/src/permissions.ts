@@ -76,6 +76,10 @@ export interface AdminProfile {
   title: string;
   role: 'owner' | 'staff';
   permissions: Permissions;
+  /** هاتف الدخول الخاص بالحساب (+9647XXXXXXXXX)؛ لا يظهر لغير صاحبه ولا في الصفحات العامة */
+  phone: string | null;
+  /** كلمة مرور مؤقتة: لا يُسمح بغير تغييرها حتى يحدث */
+  mustChangePassword: boolean;
 }
 
 /** موظف كما تعرضه صفحة فريق العمل (بلا كلمة المرور). */
@@ -93,7 +97,7 @@ export interface StaffMember {
 
 export const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/;
 export const MAX_STAFF = 50;
-export const MIN_PASSWORD = 8;
+export const MIN_PASSWORD = 10;
 export const MAX_PASSWORD = 128;
 
 /** كلمات مرور شائعة تُرفض عند تعيين كلمة مرور جديدة. */
@@ -122,7 +126,7 @@ function isSequence(s: string): boolean {
 
 /** سبب رفض كلمة مرور جديدة، أو null إن كانت مقبولة. يطبّقه الخادم وتعرضه اللوحة فوراً. */
 export function passwordProblem(password: string, username = ''): string | null {
-  if (password.length < MIN_PASSWORD) return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
+  if (password.length < MIN_PASSWORD) return `كلمة المرور يجب أن تكون ${MIN_PASSWORD} أحرف على الأقل.`;
   if (password.length > MAX_PASSWORD) return 'كلمة المرور أطول من 128 حرفاً.';
   const lower = password.toLowerCase();
   if (COMMON_PASSWORDS.has(lower)) return 'كلمة المرور هذه شائعة ويسهل تخمينها. اختر كلمة أقوى.';

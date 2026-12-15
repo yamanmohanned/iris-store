@@ -11,6 +11,9 @@ Copy `.env.example` to `.env` in the repository root. `.env` is ignored by Git a
 | `SITE_ADDRESS` | no | `:80` | Domain Caddy serves and obtains a certificate for |
 | `SITE_URL` | no | empty | Public `https://` address: canonical links, sitemap, indexing. Empty keeps search engines out |
 | `OWNER_SETUP_CODE` | no | random, logged | Fixed one-time code for the first owner account |
+| `ADMIN_USERNAME`, `ADMIN_NAME`, `ADMIN_PHONE`, `ADMIN_INITIAL_PASSWORD` | no | empty | Create the first owner from the environment instead of the setup code (used only while no owner exists). The password is temporary: the owner is forced to replace it (min 10 characters) before anything else works. Remove `ADMIN_INITIAL_PASSWORD` afterwards |
+| `SMS_PROVIDER` | no | `console` | `console` (development: code printed in the log, nothing sent), `twilio`, or `http` (local gateway) |
+| `SMS_API_KEY`, `SMS_SENDER`, `SMS_API_URL` | with `twilio`/`http` | empty | Twilio: key is `AccountSID:AuthToken`, sender is a number / sender id / `MG…` service. HTTP: `SMS_API_URL` (https) receives `{to, from, text}` with `Authorization: Bearer <SMS_API_KEY>`. Without a real provider in production, reset codes are not delivered |
 | `STORE_TIMEZONE` | no | `Asia/Baghdad` | Report and backup time zone |
 | `LOG_LEVEL` | no | `info` | `fatal` … `trace`, `silent` |
 | `ENABLE_API_DOCS` | no | off in production | Publish Swagger UI |
@@ -37,4 +40,4 @@ Set by Compose in production; useful in development or a manual installation.
 
 ## Secrets
 
-Keep `POSTGRES_PASSWORD`, `APP_SECRET`, `SMTP_PASSWORD` and `OWNER_SETUP_CODE` in a password manager. Nothing secret is sent to the browser: the web app receives only `SITE_URL` and `API_INTERNAL_URL`. The Instagram access token is entered in the admin panel and stored encrypted; it is not an environment variable.
+Keep `POSTGRES_PASSWORD`, `APP_SECRET`, `SMTP_PASSWORD`, `SMS_API_KEY`, `ADMIN_INITIAL_PASSWORD` and `OWNER_SETUP_CODE` in a password manager. Nothing secret is sent to the browser: the web app receives only `SITE_URL` and `API_INTERNAL_URL`. The Instagram access token is entered in the admin panel and stored encrypted; it is not an environment variable.

@@ -1,6 +1,7 @@
 'use client';
 
 import { passwordProblem } from '@iris/shared';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Redirect } from '@/components/common/Redirect';
@@ -23,6 +24,7 @@ export default function AdminLogin() {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,14 @@ export default function AdminLogin() {
     }
     setBusy(true);
     try {
-      if (setupRequired) await setupOwner({ code, name: name.trim(), username: username.trim(), password });
+      if (setupRequired)
+        await setupOwner({
+          code,
+          name: name.trim(),
+          username: username.trim(),
+          password,
+          ...(phone.trim() ? { phone: phone.trim() } : {}),
+        });
       else await signIn(username.trim(), password);
       router.replace(from);
     } catch (err) {
@@ -116,7 +125,7 @@ export default function AdminLogin() {
               <p className="font-body-sm text-body-sm leading-relaxed text-muted-rosewood">
                 {setupRequired
                   ? 'أول تشغيل للمتجر: أدخل رمز الإعداد المطبوع في سجل الخادم ثم اختر بيانات دخولك'
-                  : 'أدخل اسم المستخدم وكلمة المرور'}
+                  : 'أدخل رقم هاتفك (أو اسم المستخدم) وكلمة المرور'}
               </p>
             </div>
 
@@ -132,11 +141,21 @@ export default function AdminLogin() {
                 <>
                   <SetupField id="setup-code" label="رمز الإعداد" icon="vpn_key" value={code} onChange={setCode} ltr autoComplete="off" />
                   <SetupField id="owner-name" label="اسمك" icon="person" value={name} onChange={setName} autoComplete="name" />
+                  <SetupField
+                    id="owner-phone"
+                    label="هاتفك الخاص (لاستعادة كلمة المرور)"
+                    icon="smartphone"
+                    value={phone}
+                    onChange={setPhone}
+                    ltr
+                    autoComplete="tel"
+                    optional
+                  />
                 </>
               )}
               <div className="space-y-2">
                 <label className="block font-label-lg text-label-lg font-medium text-warm-ink" htmlFor="username">
-                  اسم المستخدم
+                  {setupRequired ? 'اسم المستخدم' : 'رقم الهاتف أو اسم المستخدم'}
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -145,6 +164,7 @@ export default function AdminLogin() {
                     id="username"
                     name="username"
                     autoComplete="username"
+                    placeholder={setupRequired ? undefined : '0770 123 4567'}
                     autoCapitalize="none"
                     required
                     value={username}
@@ -197,13 +217,14 @@ export default function AdminLogin() {
             </form>
 
             {!setupRequired && (
-              <details className="mt-6 rounded-xl bg-blush-surface/70 p-3.5">
-                <summary className="cursor-pointer font-label-md text-label-md text-imperial-burgundy">نسيت كلمة المرور؟</summary>
-                <p className="mt-2 font-label-sm text-label-sm leading-relaxed text-warm-ink/80">
-                  إن كنت موظفاً فاطلب من المالك تعيين كلمة مرور جديدة لك من «فريق العمل». وإن كنت المالك فتُعاد كلمة المرور من خادم المتجر
-                  بأمر الاسترداد المذكور في دليل النشر.
-                </p>
-              </details>
+              <p className="mt-6 text-center">
+                <Link
+                  href="/admin/forgot-password"
+                  className="font-label-md text-label-md text-imperial-burgundy underline-offset-4 hover:underline"
+                >
+                  نسيت كلمة المرور؟
+                </Link>
+              </p>
             )}
           </div>
           <p className="pointer-events-none absolute inset-x-0 bottom-6 px-4 text-center font-label-sm text-label-sm tracking-wide text-muted-rosewood/70">
@@ -223,6 +244,7 @@ function SetupField({
   onChange,
   ltr,
   autoComplete,
+  optional,
 }: {
   id: string;
   label: string;
@@ -231,6 +253,7 @@ function SetupField({
   onChange: (v: string) => void;
   ltr?: boolean;
   autoComplete: string;
+  optional?: boolean;
 }) {
   return (
     <div className="space-y-2">
@@ -243,7 +266,7 @@ function SetupField({
           dir={ltr ? 'ltr' : undefined}
           id={id}
           autoComplete={autoComplete}
-          required
+          required={!optional}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />

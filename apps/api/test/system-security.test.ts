@@ -89,6 +89,8 @@ describe('الأمان العام', () => {
     'post /api/v1/orders/track',
     'post /api/v1/auth/login',
     'post /api/v1/auth/logout',
+    'post /api/v1/auth/password-reset/request',
+    'post /api/v1/auth/password-reset/confirm',
     'get /api/v1/auth/me',
     'get /api/v1/setup',
     'post /api/v1/setup',

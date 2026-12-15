@@ -1,6 +1,12 @@
-import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 export const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
+
+/** بصمة بمفتاح سري: للرموز القصيرة (6 أرقام) التي لا تكفي SHA-256 وحدها لحمايتها لو تسربت القاعدة. */
+export const hmac = (secret: string, value: string): string => createHmac('sha256', secret).update(value).digest('hex');
+
+/** رمز من 6 أرقام بتوزيع منتظم. */
+export const sixDigitCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
 export const randomToken = (bytes = 32): string => randomBytes(bytes).toString('base64url');
 

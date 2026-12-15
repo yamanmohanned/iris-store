@@ -64,7 +64,9 @@ The order is automatic: PostgreSQL becomes healthy, `migrate` applies the migrat
 docker compose logs api | grep -i "setup code"
 ```
 
-Open `https://shop.example.com/admin/login`, enter the code (or your `OWNER_SETUP_CODE`) and choose the username and password. Do this immediately after the first start. Lost password:
+Open `https://shop.example.com/admin/login`, enter the code (or your `OWNER_SETUP_CODE`) and choose the username and password. Do this immediately after the first start. Alternatively set `ADMIN_USERNAME`, `ADMIN_PHONE` and a temporary `ADMIN_INITIAL_PASSWORD` in `.env`: the owner is created on first start and must choose a new password (min 10 characters) at first sign-in.
+
+Sign-in uses the phone number (Iraqi format, stored as +964…) or the username. **Forgot password:** on `/admin/login` the owner enters the registered phone and receives a 6-digit code by SMS (valid 10 minutes, 5 tries, 60 s between codes). This needs `SMS_PROVIDER` (`twilio` or a local gateway through `http`) with `SMS_API_KEY` and `SMS_SENDER` in `.env`; see [ENVIRONMENT-VARIABLES.md](ENVIRONMENT-VARIABLES.md). Without a real provider no code is delivered. If the phone itself is lost or SMS is down:
 
 ```bash
 docker compose exec api node apps/api/dist/cli/reset-owner.js
