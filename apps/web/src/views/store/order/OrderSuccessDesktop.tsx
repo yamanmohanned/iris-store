@@ -71,7 +71,7 @@ export default function OrderSuccessDesktop() {
                         <span className="font-label-md text-label-md text-antique-gold tracking-widest block">تم الاستلام بنجاح</span>
                         <h1 className="font-headline-xl text-headline-xl text-primary leading-tight">استلمنا طلبكِ الفاخر</h1>
                         <p className="font-body-md text-body-md text-on-surface-variant">
-                          شكراً لثقتكِ بآيريس ستور؛ تم تأكيد طلبكِ ونتواصل معكِ قريباً لتحديد موعد التوصيل.
+                          شكراً لثقتكِ بآيريس ستور؛ استلمنا طلبكِ، وسنتصل بكِ أو نراسلكِ على واتساب لتأكيده قبل التجهيز.
                         </p>
                       </div>
                     </div>
@@ -114,7 +114,10 @@ export default function OrderSuccessDesktop() {
                       </div>
                       <div className="flex items-start gap-space-sm pt-space-xs text-on-surface-variant font-body-sm text-body-sm bg-parchment/40 p-space-sm rounded-md">
                         <span className="material-symbols-outlined text-royal-gold text-lg shrink-0 mt-0.5">concierge</span>
-                        <p>سنتصل بكِ هاتفياً أو عبر واتساب لتحديد موعد التوصيل، وتتابعين كل مرحلة من صفحة التتبع.</p>
+                        <p>
+                          الخطوة التالية: سنتصل بكِ هاتفياً أو عبر واتساب لتأكيد الطلب وتحديد موعد التوصيل. يرجى إبقاء الهاتف قريباً؛ ولا يُجهَّز
+                          الطلب قبل التأكيد.
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -132,7 +135,7 @@ export default function OrderSuccessDesktop() {
                           <div className="w-9 h-9 rounded-full bg-royal-gold text-wine-night flex items-center justify-center shadow-md font-bold">
                             <span className="material-symbols-outlined text-lg">check</span>
                           </div>
-                          <div className="font-label-md text-label-md text-warm-ink font-semibold">تم تأكيد الطلب</div>
+                          <div className="font-label-md text-label-md text-warm-ink font-semibold">تم استلام الطلب</div>
                           <span className="font-label-sm text-label-sm text-antique-gold">{formatDate(order.createdAt)}</span>
                         </div>
                         <div className="flex flex-col items-center text-center space-y-2 relative z-10">

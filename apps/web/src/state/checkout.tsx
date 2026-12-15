@@ -17,7 +17,8 @@ const EMPTY: CheckoutDraft = {
   contact: { name: '', phone: '', email: '', whatsapp: true },
   delivery: { governorate: 'بغداد', district: '', neighborhood: '', landmark: '', details: '', notes: '' },
   payment: 'cod',
-  acceptTerms: true,
+  /** يبدأ غير مؤشَّر دائماً: الموافقة قرار صريح في كل طلب */
+  acceptTerms: false,
 };
 
 interface CheckoutContextValue {
@@ -37,6 +38,8 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft, ready] = useStoredState<CheckoutDraft>('iris.checkout.v1', EMPTY, (stored) => ({
     ...EMPTY,
     ...(stored as Partial<CheckoutDraft>),
+    // مسودة محفوظة من نسخة قديمة قد تحمل موافقة جاهزة: لا تُستعاد
+    acceptTerms: false,
   }));
 
   const setContact = useCallback(

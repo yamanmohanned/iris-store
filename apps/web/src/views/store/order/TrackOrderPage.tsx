@@ -11,10 +11,10 @@ import { cn } from '@/lib/cn';
 import { formatDate, formatNumber } from '@iris/shared';
 import { customerStatusLabels, paymentLabels, useOrders, type OrderStatus, type TrackedOrder } from '@/state/orders';
 
-/** مراحل الزبون: الطلب المرسل مؤكَّد من البداية، وموافقة المسؤول تنقله إلى التجهيز (customerStatusLabels). */
+/** مراحل الزبون: الطلب المرسل ينتظر تأكيد المتجر (اتصال أو واتساب)، ثم يُجهَّز ويُشحن (customerStatusLabels). */
 const STEPS: Array<{ ids: OrderStatus[]; label: string; icon: string }> = [
-  { ids: ['pending'], label: 'تم تأكيد الطلب', icon: 'verified' },
-  { ids: ['confirmed', 'preparing'], label: 'قيد التجهيز والتغليف', icon: 'redeem' },
+  { ids: ['pending'], label: 'تم استلام الطلب · بانتظار التأكيد', icon: 'inbox' },
+  { ids: ['confirmed', 'preparing'], label: 'تم التأكيد · قيد التجهيز والتغليف', icon: 'redeem' },
   { ids: ['shipped'], label: 'مع مندوب التوصيل', icon: 'local_shipping' },
   { ids: ['delivered'], label: 'تم التسليم', icon: 'task_alt' },
 ];

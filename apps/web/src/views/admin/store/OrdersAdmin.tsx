@@ -35,6 +35,19 @@ const FILTERS: Array<{ id: 'all' | OrderStatus; label: string }> = [
 const dateTime = new Intl.DateTimeFormat('ar-IQ-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** واتساب برقم عراقي محلي (07…) */
+/** رسالة تأكيد جاهزة: رقم الطلب والقطع والمبلغ والعنوان، وطلب الرد بنعم. */
+const confirmationMessage = (o: Order) =>
+  [
+    `مرحباً ${o.customer.name}، شكراً لطلبكِ من آيريس ستور (رقم #${o.id}).`,
+    ...o.lines.map(
+      (l) =>
+        `• ${l.name}${[l.options?.metal, l.options?.size].filter(Boolean).length ? ` (${[l.options?.metal, l.options?.size].filter(Boolean).join('، ')})` : ''} × ${l.qty}`,
+    ),
+    `المبلغ عند الاستلام: ${formatNumber(o.total)} د.ع (شامل التوصيل).`,
+    `العنوان: ${[o.delivery.governorate, o.delivery.district, o.delivery.neighborhood].filter(Boolean).join(' — ')}.`,
+    'هل تؤكدين الطلب؟ يرجى الرد بكلمة «نعم» ليبدأ التجهيز.',
+  ].join('\n');
+
 const waLink = (phone: string, text: string) => `https://wa.me/964${phone.replace(/^0/, '')}?text=${encodeURIComponent(text)}`;
 
 export function StatusPill({ status }: { status: OrderStatus }) {
@@ -171,6 +184,44 @@ function OrderDrawer({ order, canEdit, onClose }: { order: Order | null; canEdit
             <StatusPill status={order.status} />
             <span className="font-label-sm text-label-sm text-muted-rosewood">{dateTime.format(new Date(order.createdAt))}</span>
           </div>
+
+          {order.status === 'pending' && (
+            <section className="rounded-xl bg-parchment p-4 shadow-sm ring-1 ring-royal-gold/40">
+              <h3 className="mb-1 flex items-center gap-2 font-label-lg text-label-lg font-semibold text-deep-oxblood">
+                <Icon name="verified_user" className="text-[20px] text-antique-gold" /> تأكيد الطلب مع الزبونة
+              </h3>
+              <p className="mb-3 font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
+                الدفع عند الاستلام: أكّد الطلب بمكالمة أو رسالة واتساب قبل التجهيز لتتجنب الطلبات الوهمية، ثم اضغط «تم التأكيد». الطلب لا
+                يظهر للزبونة «قيد التجهيز» قبل ذلك.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={`tel:${order.customer.phone}`}
+                  className="inline-flex items-center gap-1 rounded-lg bg-surface-container-lowest px-3 py-2 font-label-md text-label-md text-imperial-burgundy shadow-sm"
+                >
+                  <Icon name="call" className="text-[18px]" /> اتصال للتأكيد
+                </a>
+                <a
+                  href={waLink(order.customer.phone, confirmationMessage(order))}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex items-center gap-1 rounded-lg bg-semantic-success-bg px-3 py-2 font-label-md text-label-md text-semantic-success"
+                >
+                  <Icon name="chat" className="text-[18px]" /> رسالة تأكيد واتساب
+                </a>
+                {canEdit && (
+                  <>
+                    <Button icon="check_circle" busy={busy} onClick={() => void change('confirmed')}>
+                      تم التأكيد
+                    </Button>
+                    <Button variant="danger" icon="cancel" busy={busy} onClick={() => void change('cancelled')}>
+                      لم تؤكد / إلغاء
+                    </Button>
+                  </>
+                )}
+              </div>
+            </section>
+          )}
 
           <section className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
             <h3 className="mb-2 font-label-lg text-label-lg text-antique-gold">الزبون</h3>
