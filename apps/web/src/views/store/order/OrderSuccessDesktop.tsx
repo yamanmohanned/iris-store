@@ -28,11 +28,11 @@ export default function OrderSuccessDesktop() {
             <div className="max-w-7xl mx-auto px-gutter py-space-xl lg:py-space-2xl">
               <div className="flex items-center justify-between pb-space-lg mb-space-xl border-b border-hairline-burgundy">
                 <div className="flex items-center gap-space-xs text-label-md font-label-md text-antique-gold">
-                  <span className="material-symbols-outlined text-sm">verified</span> <span>بوابة الاقتناء الآمن</span>{' '}
+                  <span className="material-symbols-outlined text-sm" aria-hidden="true">verified</span> <span>بوابة الاقتناء الآمن</span>{' '}
                   <span className="text-royal-gold/60 mx-1">/</span> <span className="text-on-surface">إشعار اعتماد الطلب</span>
                 </div>
                 <div className="flex items-center gap-space-xs text-label-sm font-label-sm text-muted-rosewood">
-                  <span className="material-symbols-outlined text-base text-royal-gold">lock</span>{' '}
+                  <span className="material-symbols-outlined text-base text-royal-gold" aria-hidden="true">lock</span>{' '}
                   <span>جلسة شراء مشفرة ومؤمنة بالكامل</span>
                 </div>
               </div>
@@ -100,7 +100,7 @@ export default function OrderSuccessDesktop() {
                                 toast.show('تم النسخ إلى الحافظة', 'content_copy');
                               }}
                             >
-                              <span className="material-symbols-outlined text-base">content_copy</span>{' '}
+                              <span className="material-symbols-outlined text-base" aria-hidden="true">content_copy</span>{' '}
                               <span className="font-label-sm text-label-sm">نسخ</span>
                             </button>
                           </div>
@@ -113,7 +113,7 @@ export default function OrderSuccessDesktop() {
                         </div>
                       </div>
                       <div className="flex items-start gap-space-sm pt-space-xs text-on-surface-variant font-body-sm text-body-sm bg-parchment/40 p-space-sm rounded-md">
-                        <span className="material-symbols-outlined text-royal-gold text-lg shrink-0 mt-0.5">concierge</span>
+                        <span className="material-symbols-outlined text-royal-gold text-lg shrink-0 mt-0.5" aria-hidden="true">concierge</span>
                         <p>سنتصل بكِ هاتفياً أو عبر واتساب لتحديد موعد التوصيل، وتتابعين كل مرحلة من صفحة التتبع.</p>
                       </div>
                     </div>
@@ -122,7 +122,7 @@ export default function OrderSuccessDesktop() {
                     <div className="flex items-center justify-between">
                       <span className="font-headline-sm text-headline-sm text-warm-ink">مسار معالجة المقتنيات</span>{' '}
                       <span className="font-label-sm text-label-sm text-antique-gold flex items-center gap-1">
-                        <span className="material-symbols-outlined text-sm">schedule</span>
+                        <span className="material-symbols-outlined text-sm" aria-hidden="true">schedule</span>
                         {' متابعة فورية'}
                       </span>
                     </div>
@@ -130,7 +130,7 @@ export default function OrderSuccessDesktop() {
                       <div className="grid grid-cols-3 gap-space-xs sm:gap-space-md relative">
                         <div className="flex flex-col items-center text-center space-y-2 relative z-10">
                           <div className="w-9 h-9 rounded-full bg-royal-gold text-wine-night flex items-center justify-center shadow-md font-bold">
-                            <span className="material-symbols-outlined text-lg">check</span>
+                            <span className="material-symbols-outlined text-lg" aria-hidden="true">check</span>
                           </div>
                           <div className="font-label-md text-label-md text-warm-ink font-semibold">تم استلام الطلب</div>
                           <span className="font-label-sm text-label-sm text-antique-gold">{formatDate(order.createdAt)}</span>
@@ -145,7 +145,7 @@ export default function OrderSuccessDesktop() {
                         </div>
                         <div className="flex flex-col items-center text-center space-y-2 relative z-10">
                           <div className="w-9 h-9 rounded-full bg-surface-container-high border border-outline-variant text-muted-rosewood flex items-center justify-center">
-                            <span className="material-symbols-outlined text-base">local_shipping</span>
+                            <span className="material-symbols-outlined text-base" aria-hidden="true">local_shipping</span>
                           </div>
                           <div className="font-label-md text-label-md text-muted-rosewood">التوصيل والتسليم</div>
                           <span className="font-label-sm text-label-sm text-muted-rosewood">بغداد والمحافظات</span>
@@ -163,11 +163,11 @@ export default function OrderSuccessDesktop() {
                         href={`/track-order?order=${order.id}`}
                         className="flex-1 py-3.5 px-space-lg rounded-xl bg-imperial-burgundy hover:bg-burgundy-600 text-ivory-canvas font-label-lg text-label-lg font-semibold flex items-center justify-center gap-space-sm transition-all duration-200 active:translate-y-px shadow-md"
                       >
-                        <span className="material-symbols-outlined text-xl text-champagne-gold">travel_explore</span>{' '}
+                        <span className="material-symbols-outlined text-xl text-champagne-gold" aria-hidden="true">travel_explore</span>{' '}
                         <span>تتبع طلبي بالتفصيل</span>
                       </Link>
                       <WhatsAppLink className="flex-1 py-3.5 px-space-lg rounded-xl bg-parchment hover:bg-blush-surface text-primary border border-hairline-gold font-label-lg text-label-lg font-semibold flex items-center justify-center gap-space-sm transition-all duration-200 active:translate-y-px shadow-sm">
-                        <span className="material-symbols-outlined text-xl text-semantic-success">chat</span>{' '}
+                        <span className="material-symbols-outlined text-xl text-semantic-success" aria-hidden="true">chat</span>{' '}
                         <span>راسلنا على واتساب مباشرة</span>
                       </WhatsAppLink>
                     </div>
@@ -177,21 +177,21 @@ export default function OrderSuccessDesktop() {
                         className="inline-flex items-center gap-space-xs text-primary hover:text-burgundy-600 font-label-md text-label-md group transition-colors"
                       >
                         <span>متابعة التسوق</span>{' '}
-                        <span className="material-symbols-outlined text-base transition-transform group-hover:-translate-x-1">west</span>
+                        <span className="material-symbols-outlined text-base transition-transform group-hover:-translate-x-1" aria-hidden="true">west</span>
                       </Link>
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-space-sm pt-space-xs text-center">
                     <div className="p-space-sm rounded-lg bg-surface-container-low border border-imperial-burgundy/40">
-                      <span className="material-symbols-outlined text-royal-gold text-xl block mx-auto mb-1">call</span>{' '}
+                      <span className="material-symbols-outlined text-royal-gold text-xl block mx-auto mb-1" aria-hidden="true">call</span>{' '}
                       <span className="font-label-sm text-label-sm text-warm-ink font-medium block">نتصل لتحديد موعد التوصيل</span>
                     </div>
                     <div className="p-space-sm rounded-lg bg-surface-container-low border border-imperial-burgundy/40">
-                      <span className="material-symbols-outlined text-royal-gold text-xl block mx-auto mb-1">payments</span>{' '}
+                      <span className="material-symbols-outlined text-royal-gold text-xl block mx-auto mb-1" aria-hidden="true">payments</span>{' '}
                       <span className="font-label-sm text-label-sm text-warm-ink font-medium block">الدفع عند الاستلام</span>
                     </div>
                     <div className="p-space-sm rounded-lg bg-surface-container-low border border-imperial-burgundy/40">
-                      <span className="material-symbols-outlined text-royal-gold text-xl block mx-auto mb-1">autorenew</span>{' '}
+                      <span className="material-symbols-outlined text-royal-gold text-xl block mx-auto mb-1" aria-hidden="true">autorenew</span>{' '}
                       <span className="font-label-sm text-label-sm text-warm-ink font-medium block">استبدال خلال 7 أيام</span>
                     </div>
                   </div>
@@ -243,7 +243,7 @@ export default function OrderSuccessDesktop() {
                     ))}
                     <div className="bg-ivory-canvas p-space-md rounded-lg border border-hairline-burgundy space-y-space-sm text-body-sm font-body-sm">
                       <div className="flex items-start gap-space-xs">
-                        <span className="material-symbols-outlined text-royal-gold text-base mt-0.5">location_on</span>
+                        <span className="material-symbols-outlined text-royal-gold text-base mt-0.5" aria-hidden="true">location_on</span>
                         <div>
                           <span className="font-label-sm text-label-sm text-antique-gold block">عنوان الاستلام المعتمد:</span>{' '}
                           <span className="text-on-surface">
@@ -255,14 +255,14 @@ export default function OrderSuccessDesktop() {
                         </div>
                       </div>
                       <div className="flex items-start gap-space-xs pt-1 border-t border-imperial-burgundy/50">
-                        <span className="material-symbols-outlined text-royal-gold text-base mt-0.5">shield</span>
+                        <span className="material-symbols-outlined text-royal-gold text-base mt-0.5" aria-hidden="true">shield</span>
                         <div>
                           <span className="font-label-sm text-label-sm text-antique-gold block">طريقة التسليم:</span>{' '}
                           <span className="text-on-surface">توصيل إلى العنوان مع المعاينة قبل الدفع</span>
                         </div>
                       </div>
                       <div className="flex items-start gap-space-xs pt-1 border-t border-imperial-burgundy/50">
-                        <span className="material-symbols-outlined text-royal-gold text-base mt-0.5">payments</span>
+                        <span className="material-symbols-outlined text-royal-gold text-base mt-0.5" aria-hidden="true">payments</span>
                         <div>
                           <span className="font-label-sm text-label-sm text-antique-gold block">خيار التسديد:</span>{' '}
                           <span className="text-on-surface">{paymentLabels[order.payment]}</span>

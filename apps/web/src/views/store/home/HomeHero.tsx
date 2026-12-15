@@ -89,7 +89,7 @@ export default function HomeHero() {
               >
                 <span className="absolute inset-[1.5px] rounded-[10px] border border-royal-gold/30 pointer-events-none" />{' '}
                 <span className="tracking-wide relative z-10">تصفّحي القطع</span>{' '}
-                <span className="material-symbols-outlined text-[19px] group-hover:-translate-x-1 transition-transform duration-200 relative z-10">
+                <span className="material-symbols-outlined text-[19px] group-hover:-translate-x-1 transition-transform duration-200 relative z-10" aria-hidden="true">
                   arrow_forward
                 </span>
               </Link>{' '}
@@ -97,13 +97,13 @@ export default function HomeHero() {
                 href="/contact"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-transparent text-imperial-burgundy font-label-lg text-label-lg hover:bg-blush-surface active:scale-[0.98] transition-all duration-200"
               >
-                <span>تواصلي معنا</span> <span className="material-symbols-outlined text-[18px] text-royal-gold">chat</span>
+                <span>تواصلي معنا</span> <span className="material-symbols-outlined text-[18px] text-royal-gold" aria-hidden="true">chat</span>
               </Link>
             </div>
             <div className="grid grid-cols-3 gap-6 pt-2 border-t border-royal-gold/20 w-full max-w-lg">
               <div className="flex items-center gap-3 fade-up-item revealed" style={{ transitionDelay: '380ms' }}>
                 <div className="w-10 h-10 rounded-full bg-blush-surface flex items-center justify-center shrink-0 text-imperial-burgundy border border-royal-gold/25 shadow-sm">
-                  <span className="material-symbols-outlined text-[20px]">photo_library</span>
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">photo_library</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="font-label-md text-label-md font-semibold text-warm-ink">صور حقيقية</span>{' '}
@@ -112,7 +112,7 @@ export default function HomeHero() {
               </div>
               <div className="flex items-center gap-3 fade-up-item revealed" style={{ transitionDelay: '430ms' }}>
                 <div className="w-10 h-10 rounded-full bg-blush-surface flex items-center justify-center shrink-0 text-imperial-burgundy border border-royal-gold/25 shadow-sm">
-                  <span className="material-symbols-outlined text-[20px]">payments</span>
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="font-label-md text-label-md font-semibold text-warm-ink">دفع عند الاستلام</span>{' '}
@@ -121,7 +121,7 @@ export default function HomeHero() {
               </div>
               <div className="flex items-center gap-3 fade-up-item revealed" style={{ transitionDelay: '480ms' }}>
                 <div className="w-10 h-10 rounded-full bg-blush-surface flex items-center justify-center shrink-0 text-imperial-burgundy border border-royal-gold/25 shadow-sm">
-                  <span className="material-symbols-outlined text-[20px]">local_shipping</span>
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="font-label-md text-label-md font-semibold text-warm-ink">توصيل سريع</span>{' '}
@@ -307,7 +307,7 @@ export default function HomeHero() {
                   id="scroll-right"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
                 </button>{' '}
                 <button
                   aria-label="التالي"
@@ -315,7 +315,7 @@ export default function HomeHero() {
                   id="scroll-left"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
                 </button>
               </div>
               <Link
@@ -323,7 +323,7 @@ export default function HomeHero() {
                 className="group inline-flex items-center gap-2 px-4 py-2 rounded-lg text-imperial-burgundy font-label-lg text-label-lg hover:bg-blush-surface transition-all"
               >
                 <span>عرض الكل</span>{' '}
-                <span className="material-symbols-outlined text-[18px] group-hover:-translate-x-1 transition-transform">arrow_forward</span>
+                <span className="material-symbols-outlined text-[18px] group-hover:-translate-x-1 transition-transform" aria-hidden="true">arrow_forward</span>
               </Link>
             </div>
           </div>

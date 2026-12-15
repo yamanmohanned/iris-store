@@ -16,6 +16,7 @@ block
 calculate
 call
 call_quality
+cancel
 category
 chat
 check
@@ -26,6 +27,7 @@ chevron_left
 chevron_right
 close
 cloud_off
+code
 collections
 concierge
 contact_support
@@ -36,6 +38,7 @@ delete_forever
 description
 details
 diamond
+done
 download
 edit
 edit_note
@@ -47,6 +50,7 @@ favorite
 filter_vintage
 forum
 function
+gavel
 grid_view
 group
 groups
@@ -94,10 +98,13 @@ people
 person
 person_add
 person_off
+phone
+phone_iphone
 photo_camera
 photo_library
 pin_drop
 play_circle
+privacy
 progress_activity
 published_with_changes
 radio
@@ -117,10 +124,12 @@ serif
 settings
 share
 shield
+shield_lock
 shopping_bag
 signpost
 smart_display
 smartphone
+sms
 spa
 space_dashboard
 stars

@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       >
         {toast && (
           <div className="flex items-center gap-3 rounded-xl border border-royal-gold/40 border-r-[3px] border-r-royal-gold bg-deep-oxblood px-5 py-3 text-champagne-gold shadow-[0_24px_64px_rgba(42,3,13,0.24)]">
-            <span className="material-symbols-outlined text-[20px] text-royal-gold">{toast.icon}</span>
+            <span className="material-symbols-outlined text-[20px] text-royal-gold" aria-hidden="true">{toast.icon}</span>
             <span className="font-label-md text-label-md">{toast.message}</span>
           </div>
         )}

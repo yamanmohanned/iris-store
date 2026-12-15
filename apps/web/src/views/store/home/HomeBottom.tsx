@@ -23,12 +23,12 @@ function HelpLinks({ className }: { className: string }) {
     <>
       {contact.instagram && (
         <a className={className} href={contact.instagram} target="_blank" rel="noreferrer">
-          <span className="material-symbols-outlined text-xl">photo_camera</span>
+          <span className="material-symbols-outlined text-xl" aria-hidden="true">photo_camera</span>
           <span className="font-label-lg text-label-lg font-medium">إنستغرام آيريس</span>
         </a>
       )}
       <button className={className} onClick={toggleChat} type="button">
-        <span className="material-symbols-outlined text-xl">forum</span>
+        <span className="material-symbols-outlined text-xl" aria-hidden="true">forum</span>
         <span className="font-label-lg text-label-lg font-medium">أسئلة سريعة</span>
       </button>
     </>
@@ -47,7 +47,7 @@ function HomeFaq() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-2xl">
           <div className="lg:col-span-4 space-y-space-md">
             <div className="inline-flex items-center gap-space-xs text-antique-gold font-label-md text-label-md">
-              <span className="material-symbols-outlined text-base">help_outline</span> <span>الاستفسارات المتكررة</span>
+              <span className="material-symbols-outlined text-base" aria-hidden="true">help_outline</span> <span>الاستفسارات المتكررة</span>
             </div>
             <h2 className="font-headline-xl text-headline-xl text-primary font-bold">أسئلة شائعة</h2>
             <div className="flex items-center gap-1.5">
@@ -63,11 +63,11 @@ function HomeFaq() {
                 className="inline-flex items-center justify-between gap-space-md px-space-lg py-space-md rounded-xl bg-imperial-burgundy text-surface hover:bg-burgundy-600 transition-all shadow-md group"
               >
                 <span className="font-label-lg text-label-lg font-semibold">كل الأسئلة الشائعة</span>
-                <span className="material-symbols-outlined text-lg transition-transform group-hover:-translate-x-1">west</span>
+                <span className="material-symbols-outlined text-lg transition-transform group-hover:-translate-x-1" aria-hidden="true">west</span>
               </Link>
             </div>
             <div className="pt-space-lg flex items-center gap-space-sm text-muted-rosewood font-body-sm text-body-sm">
-              <span className="material-symbols-outlined text-royal-gold text-xl">support_agent</span>
+              <span className="material-symbols-outlined text-royal-gold text-xl" aria-hidden="true">support_agent</span>
               <span>نرد على رسائلكِ في إنستغرام وواتساب</span>
             </div>
           </div>
@@ -104,7 +104,7 @@ export default function HomeBottom() {
               <span
                 className="material-symbols-outlined text-royal-gold text-lg animate-pulse"
                 style={{ fontVariationSettings: "'FILL' 1" }}
-              >
+               aria-hidden="true">
                 diamond
               </span>
             </div>
@@ -175,10 +175,10 @@ export default function HomeBottom() {
             <div className="lg:col-span-5 flex flex-col items-center">
               <div className="relative w-full max-w-md bg-surface-container-lowest p-space-sm rounded-t-[140px] rounded-b-2xl shadow-xl transition-transform duration-500 hover:-translate-y-1">
                 <div className="absolute top-4 right-4 text-royal-gold opacity-75 select-none pointer-events-none">
-                  <span className="material-symbols-outlined text-sm">filter_vintage</span>
+                  <span className="material-symbols-outlined text-sm" aria-hidden="true">filter_vintage</span>
                 </div>
                 <div className="absolute top-4 left-4 text-royal-gold opacity-75 select-none pointer-events-none">
-                  <span className="material-symbols-outlined text-sm">filter_vintage</span>
+                  <span className="material-symbols-outlined text-sm" aria-hidden="true">filter_vintage</span>
                 </div>
                 <div className="relative w-full aspect-4/5 rounded-t-[130px] rounded-b-xl overflow-hidden bg-wine-night shadow-inner">
                   <img
@@ -188,7 +188,7 @@ export default function HomeBottom() {
                   />
                   <div className="absolute inset-0 bg-linear-to-t from-wine-night/80 via-transparent to-transparent pointer-events-none" />
                   <div className="absolute top-6 left-6 bg-wine-night/85 backdrop-blur-md px-space-sm py-1 rounded-full flex items-center gap-space-xs text-champagne-gold">
-                    <span className="material-symbols-outlined text-xs text-royal-gold">verified</span>{' '}
+                    <span className="material-symbols-outlined text-xs text-royal-gold" aria-hidden="true">verified</span>{' '}
                     <span className="font-label-sm text-label-sm tracking-widest font-mono">01 / 04</span>
                   </div>
                   <div className="absolute bottom-4 right-4 left-4 text-center">
@@ -198,7 +198,7 @@ export default function HomeBottom() {
                 </div>
                 <div className="py-space-sm px-space-md text-center flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
                   <span className="flex items-center gap-1 text-antique-gold">
-                    <span className="material-symbols-outlined text-sm">auto_awesome</span> <span>آيريس ستور</span>
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">auto_awesome</span> <span>آيريس ستور</span>
                   </span>{' '}
                   <span className="text-muted-rosewood">إكسسوارات</span>
                 </div>
@@ -209,7 +209,7 @@ export default function HomeBottom() {
               <div className="space-y-space-lg">
                 <div className="relative flex items-start gap-space-lg group">
                   <div className="relative z-10 w-12 h-12 rounded-full bg-imperial-burgundy text-champagne-gold flex items-center justify-center shadow-md shrink-0 transition-transform group-hover:scale-110">
-                    <span className="material-symbols-outlined text-xl">diamond</span>
+                    <span className="material-symbols-outlined text-xl" aria-hidden="true">diamond</span>
                   </div>
                   <div className="bg-surface-container-lowest/80 backdrop-blur-sm p-space-md rounded-xl grow shadow-sm transition-all group-hover:shadow-md group-hover:bg-surface-container-lowest">
                     <div className="flex items-baseline justify-between mb-1">
@@ -225,7 +225,7 @@ export default function HomeBottom() {
                 </div>
                 <div className="relative flex items-start gap-space-lg group">
                   <div className="relative z-10 w-12 h-12 rounded-full bg-surface-container-high text-primary flex items-center justify-center shadow-md shrink-0 transition-transform group-hover:scale-110 group-hover:bg-imperial-burgundy group-hover:text-champagne-gold">
-                    <span className="material-symbols-outlined text-xl">touch_app</span>
+                    <span className="material-symbols-outlined text-xl" aria-hidden="true">touch_app</span>
                   </div>
                   <div className="bg-surface-container-lowest/80 backdrop-blur-sm p-space-md rounded-xl grow shadow-sm transition-all group-hover:shadow-md group-hover:bg-surface-container-lowest">
                     <div className="flex items-baseline justify-between mb-1">
@@ -241,7 +241,7 @@ export default function HomeBottom() {
                 </div>
                 <div className="relative flex items-start gap-space-lg group">
                   <div className="relative z-10 w-12 h-12 rounded-full bg-surface-container-high text-primary flex items-center justify-center shadow-md shrink-0 transition-transform group-hover:scale-110 group-hover:bg-imperial-burgundy group-hover:text-champagne-gold">
-                    <span className="material-symbols-outlined text-xl">contact_support</span>
+                    <span className="material-symbols-outlined text-xl" aria-hidden="true">contact_support</span>
                   </div>
                   <div className="bg-surface-container-lowest/80 backdrop-blur-sm p-space-md rounded-xl grow shadow-sm transition-all group-hover:shadow-md group-hover:bg-surface-container-lowest">
                     <div className="flex items-baseline justify-between mb-1">
@@ -255,7 +255,7 @@ export default function HomeBottom() {
                 </div>
                 <div className="relative flex items-start gap-space-lg group">
                   <div className="relative z-10 w-12 h-12 rounded-full bg-surface-container-high text-primary flex items-center justify-center shadow-md shrink-0 transition-transform group-hover:scale-110 group-hover:bg-imperial-burgundy group-hover:text-champagne-gold">
-                    <span className="material-symbols-outlined text-xl">local_shipping</span>
+                    <span className="material-symbols-outlined text-xl" aria-hidden="true">local_shipping</span>
                   </div>
                   <div className="bg-surface-container-lowest/80 backdrop-blur-sm p-space-md rounded-xl grow shadow-sm transition-all group-hover:shadow-md group-hover:bg-surface-container-lowest">
                     <div className="flex items-baseline justify-between mb-1">
@@ -276,7 +276,7 @@ export default function HomeBottom() {
       <section className="w-full bg-burgundy-800 text-ivory-canvas py-space-3xl relative overflow-hidden">
         <div className="max-w-4xl mx-auto px-gutter text-center relative z-10">
           <div className="w-12 h-12 mx-auto rounded-full bg-deep-oxblood flex items-center justify-center text-champagne-gold mb-space-md shadow-lg">
-            <span className="material-symbols-outlined text-2xl">call_quality</span>
+            <span className="material-symbols-outlined text-2xl" aria-hidden="true">call_quality</span>
           </div>
           <h2 className="font-headline-xl text-headline-xl font-bold text-surface mb-space-xs">هل تحتاجين مساعدة في الاختيار؟</h2>
           <p className="font-body-lg text-body-lg text-champagne-gold/90 max-w-2xl mx-auto mb-space-xl leading-relaxed">
@@ -284,7 +284,7 @@ export default function HomeBottom() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-space-md">
             <WhatsAppLink className="inline-flex items-center gap-space-sm px-space-xl py-space-sm rounded-full bg-linear-to-r from-royal-gold via-champagne-gold to-royal-gold text-wine-night shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">
-              <span className="material-symbols-outlined text-xl">chat</span>{' '}
+              <span className="material-symbols-outlined text-xl" aria-hidden="true">chat</span>{' '}
               <span className="font-label-lg text-label-lg font-bold">محادثة عبر واتساب</span>
             </WhatsAppLink>
             <HelpLinks className="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-full bg-deep-oxblood/80 text-champagne-gold hover:bg-deep-oxblood hover:scale-105 transition-all duration-300" />
