@@ -11,6 +11,8 @@ Copy `.env.example` to `.env` in the repository root. `.env` is ignored by Git a
 | `SITE_ADDRESS` | no | `:80` | Domain Caddy serves and obtains a certificate for |
 | `SITE_URL` | no | empty | Public `https://` address: canonical links, sitemap, indexing. Empty keeps search engines out |
 | `OWNER_SETUP_CODE` | no | random, logged | Fixed one-time code for the first owner account |
+| `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_NAME`, `ADMIN_INITIAL_PASSWORD` | no | empty | First admin, created only when the database has no owner. The account must set a new password (10+ characters) at first sign-in. Empty = the setup code flow above |
+| `SMS_PROVIDER`, `SMS_API_KEY`, `SMS_SENDER`, `SMS_API_URL` | no | `console` outside production, none in production | SMS for password-reset codes. `twilio` (`SMS_API_KEY=AccountSID:AuthToken`), `http` (local gateway: POST JSON `{from,to,text}` with Bearer key to `SMS_API_URL`), `console` (development only: prints the code in the API log). Without a provider in production, reset codes cannot be sent |
 | `STORE_TIMEZONE` | no | `Asia/Baghdad` | Report and backup time zone |
 | `LOG_LEVEL` | no | `info` | `fatal` … `trace`, `silent` |
 | `ENABLE_API_DOCS` | no | off in production | Publish Swagger UI |

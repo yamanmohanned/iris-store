@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
-import { DomainError, type ownerSetupSchema } from '@iris/shared';
+import { DomainError, type ownerSetupSchema, passwordProblem, toE164, USERNAME_PATTERN } from '@iris/shared';
 import type { z } from 'zod';
 import { randomHex, safeEqual, setupCode, sha256 } from '../../common/crypto.js';
 import { ENV, type Env } from '../../config/config.module.js';
@@ -27,7 +27,60 @@ export class SetupService implements OnApplicationBootstrap {
   }
 
   async onApplicationBootstrap(): Promise<void> {
-    if (await this.required()) await this.issueCode();
+    if (!(await this.required())) return;
+    if (await this.seedFromEnv()) return;
+    await this.issueCode();
+  }
+
+  /**
+   * أول مدير من متغيرات البيئة (ADMIN_EMAIL وADMIN_INITIAL_PASSWORD وADMIN_PHONE اختياري)، لا من الشيفرة.
+   * الحساب يُنشأ بقيد «غيّر كلمة المرور»: لا يستطيع فعل شيء قبل تعيين كلمة مرور جديدة.
+   * إن لم تُضبط المتغيرات أو كانت كلمة المرور ضعيفة يعود التشغيل إلى رمز الإعداد المطبوع في السجل.
+   */
+  private async seedFromEnv(): Promise<boolean> {
+    const { ADMIN_EMAIL: email, ADMIN_INITIAL_PASSWORD: password, ADMIN_PHONE, ADMIN_NAME } = this.env;
+    if (!email || !password) return false;
+    const base = (email.split('@')[0] ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, '')
+      .slice(0, 28);
+    const username = USERNAME_PATTERN.test(base) ? base : `admin-${randomHex(3)}`;
+    const problem = passwordProblem(password, username);
+    if (problem || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      this.log.error(
+        `ADMIN_EMAIL / ADMIN_INITIAL_PASSWORD ignored: ${problem ?? 'ADMIN_EMAIL is not a valid email address'}. Falling back to the setup code.`,
+      );
+      return false;
+    }
+    const phone = ADMIN_PHONE ? toE164(ADMIN_PHONE) : null;
+    if (ADMIN_PHONE && !phone) this.log.warn('ADMIN_PHONE is not a valid Iraqi phone number and was ignored.');
+    const passwordHash = await this.passwords.hash(password);
+    const created = await this.db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('owner-setup', 0))`;
+      if ((await tx.user.count({ where: { role: 'owner' } })) > 0) return false;
+      await tx.user.create({
+        data: {
+          id: `u-${randomHex(6)}`,
+          username,
+          email: email.toLowerCase(),
+          phone,
+          name: ADMIN_NAME ?? 'مالك المتجر',
+          title: 'المالك',
+          role: 'owner',
+          ordersAccess: 'edit',
+          productsAccess: 'edit',
+          categoriesAccess: 'edit',
+          settingsAccess: 'edit',
+          passwordHash,
+          mustChangePassword: true,
+        },
+      });
+      await tx.ownerSetupCode.deleteMany({});
+      return true;
+    });
+    if (created)
+      this.log.warn(`Owner account created from ADMIN_EMAIL (sign in with ${email}; a new password is required at first sign-in).`);
+    return created;
   }
 
   /** يولّد رمزاً جديداً (أو يعتمد OWNER_SETUP_CODE) ويطبعه في السجل. */

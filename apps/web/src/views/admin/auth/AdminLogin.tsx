@@ -1,6 +1,7 @@
 'use client';
 
 import { passwordProblem } from '@iris/shared';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Redirect } from '@/components/common/Redirect';
@@ -28,7 +29,7 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (admin) return <Redirect to={from} />;
+  if (admin) return <Redirect to={admin.mustChangePassword ? '/admin/change-password' : from} />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,6 +42,7 @@ export default function AdminLogin() {
     try {
       if (setupRequired) await setupOwner({ code, name: name.trim(), username: username.trim(), password });
       else await signIn(username.trim(), password);
+      // الوجهة تُحسب في Redirect أعلاه حين تصل الجلسة (تشمل قيد تغيير كلمة المرور)
       router.replace(from);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول.');
@@ -116,7 +118,7 @@ export default function AdminLogin() {
               <p className="font-body-sm text-body-sm leading-relaxed text-muted-rosewood">
                 {setupRequired
                   ? 'أول تشغيل للمتجر: أدخل رمز الإعداد المطبوع في سجل الخادم ثم اختر بيانات دخولك'
-                  : 'أدخل اسم المستخدم وكلمة المرور'}
+                  : 'أدخل رقم هاتفك أو بريدك وكلمة المرور'}
               </p>
             </div>
 
@@ -136,7 +138,7 @@ export default function AdminLogin() {
               )}
               <div className="space-y-2">
                 <label className="block font-label-lg text-label-lg font-medium text-warm-ink" htmlFor="username">
-                  اسم المستخدم
+                  {setupRequired ? 'اسم المستخدم' : 'رقم الهاتف أو البريد'}
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -145,6 +147,8 @@ export default function AdminLogin() {
                     id="username"
                     name="username"
                     autoComplete="username"
+                    inputMode={setupRequired ? 'text' : 'email'}
+                    placeholder={setupRequired ? undefined : '07XX XXX XXXX'}
                     autoCapitalize="none"
                     required
                     value={username}
@@ -197,13 +201,11 @@ export default function AdminLogin() {
             </form>
 
             {!setupRequired && (
-              <details className="mt-6 rounded-xl bg-blush-surface/70 p-3.5">
-                <summary className="cursor-pointer font-label-md text-label-md text-imperial-burgundy">نسيت كلمة المرور؟</summary>
-                <p className="mt-2 font-label-sm text-label-sm leading-relaxed text-warm-ink/80">
-                  إن كنت موظفاً فاطلب من المالك تعيين كلمة مرور جديدة لك من «فريق العمل». وإن كنت المالك فتُعاد كلمة المرور من خادم المتجر
-                  بأمر الاسترداد المذكور في دليل النشر.
-                </p>
-              </details>
+              <p className="mt-6 text-center font-label-md text-label-md">
+                <Link href="/admin/forgot-password" className="text-imperial-burgundy underline-offset-4 hover:underline">
+                  نسيت كلمة المرور؟
+                </Link>
+              </p>
             )}
           </div>
           <p className="pointer-events-none absolute inset-x-0 bottom-6 px-4 text-center font-label-sm text-label-sm tracking-wide text-muted-rosewood/70">

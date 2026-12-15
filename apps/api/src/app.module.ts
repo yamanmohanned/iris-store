@@ -15,6 +15,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InstagramModule } from './modules/instagram/instagram.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.service.js';
+import { SmsModule } from './modules/sms/sms.service.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
 import { SystemModule } from './modules/system/system.module.js';
@@ -34,6 +35,7 @@ import { UploadsModule } from './modules/uploads/uploads.module.js';
     // قبل بقية الوحدات: حارس الجلسة يُسجَّل بعد حارسَي المعدل وCSRF المسجلين هنا
     UploadsModule,
     NotificationsModule,
+    SmsModule,
     AuthModule,
     HealthModule,
     CatalogModule,

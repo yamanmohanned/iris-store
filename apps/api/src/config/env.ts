@@ -40,6 +40,22 @@ const envSchema = z.object({
   ENABLE_API_DOCS: flag,
   /** Optional fixed one-time code for creating the owner account; generated and logged when empty. */
   OWNER_SETUP_CODE: optionalText,
+  /** First admin created on an empty database (never from code). The account must change the password at first sign-in. */
+  ADMIN_EMAIL: optionalText,
+  ADMIN_PHONE: optionalText,
+  ADMIN_NAME: optionalText,
+  ADMIN_INITIAL_PASSWORD: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  /** SMS for password-reset codes. See apps/api/src/modules/sms/sms.service.ts. */
+  SMS_PROVIDER: z
+    .enum(['console', 'twilio', 'http'])
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  SMS_API_KEY: optionalText,
+  SMS_SENDER: optionalText,
+  SMS_API_URL: optionalText,
   SMTP_HOST: optionalText,
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_SECURE: flag,
@@ -61,6 +77,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const env = parsed.data;
   if (env.NODE_ENV === 'production' && /change[-_ ]?me|example|local-only/i.test(env.APP_SECRET)) {
     throw new Error('APP_SECRET still holds a placeholder value; set a random secret before running in production.');
+  }
+  if (env.NODE_ENV === 'production' && env.ADMIN_INITIAL_PASSWORD && /change[-_ ]?me|example|password/i.test(env.ADMIN_INITIAL_PASSWORD)) {
+    throw new Error('ADMIN_INITIAL_PASSWORD still holds a placeholder value; set a long random password before running in production.');
   }
   return { ...env, uploadDir: resolve(env.UPLOAD_DIR), apiDocs: env.ENABLE_API_DOCS ?? env.NODE_ENV !== 'production' };
 }

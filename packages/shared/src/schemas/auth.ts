@@ -1,4 +1,5 @@
 import { fail } from '../errors.js';
+import { toE164 } from '../phone.js';
 import { cleanPermissions, passwordProblem, USERNAME_PATTERN, type Permissions } from '../permissions.js';
 import { RESET_PHRASE, type ResetMode } from '../reset.js';
 import { boolDoc, cleaned, doc, objectDoc, str, textDoc } from './fields.js';
@@ -9,9 +10,36 @@ const normalizeUsername = (v: unknown) =>
     .toLowerCase();
 const password = (v: unknown) => (typeof v === 'string' ? v : '');
 
-export const loginSchema = cleaned({ username: textDoc(120), password: textDoc(1024) }, (raw) => ({
-  username: normalizeUsername(raw.username).slice(0, 120),
+/** الدخول باسم المستخدم أو البريد أو رقم الهاتف العراقي (identifier؛ username مقبول للتوافق). */
+export const loginSchema = cleaned({ identifier: textDoc(120), username: textDoc(120), password: textDoc(1024) }, (raw) => ({
+  username: normalizeUsername(raw.identifier ?? raw.username).slice(0, 120),
   password: password(raw.password).slice(0, 1024),
+}));
+
+const phoneField = (v: unknown): string => {
+  const e164 = toE164(v);
+  if (!e164) fail('رقم الهاتف غير صالح. اكتبه بالصيغة العراقية: 07XX XXX XXXX');
+  return e164;
+};
+
+/** طلب رمز الاسترجاع بالرسائل القصيرة. */
+export const forgotPasswordSchema = cleaned({ phone: textDoc(40) }, (raw) => ({ phone: phoneField(raw.phone) }));
+
+export const resetPasswordSchema = cleaned(
+  { phone: textDoc(40), code: textDoc(12), password: textDoc(128), confirm: textDoc(128) },
+  (raw) => {
+    const code = String(raw.code ?? '').replace(/\D/g, '');
+    if (!/^\d{6}$/.test(code)) fail('الرمز مكوّن من 6 أرقام.');
+    const pass = password(raw.password);
+    if (pass !== password(raw.confirm)) fail('تأكيد كلمة المرور غير مطابق.');
+    return { phone: phoneField(raw.phone), code, password: pass };
+  },
+);
+
+/** تغيير هاتف الدخول من الإعدادات (يطلب كلمة المرور الحالية). */
+export const changePhoneSchema = cleaned({ current: textDoc(1024), phone: textDoc(40) }, (raw) => ({
+  current: password(raw.current).slice(0, 1024),
+  phone: phoneField(raw.phone),
 }));
 
 export const changePasswordSchema = cleaned({ current: textDoc(1024), next: textDoc(128) }, (raw) => ({

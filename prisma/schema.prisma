@@ -57,6 +57,12 @@ enum PaymentMethod {
 model User {
   id               String      @id
   username         String      @unique
+  /// بريد الدخول (اختياري، فريد)؛ يُملأ من ADMIN_EMAIL عند البذر الأول
+  email            String?     @unique
+  /// الهاتف الخاص بالمدير للدخول ورموز الاسترجاع (E.164: +9647XXXXXXXXX). لا يظهر في الموقع العام أبداً
+  phone            String?     @unique
+  /// true = يجب تغيير كلمة المرور قبل أي شيء آخر (حساب بُذر بكلمة مرور أولية)
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
   name             String
   title            String      @default("")
   role             UserRole
@@ -72,6 +78,7 @@ model User {
   updatedAt        DateTime?   @map("updated_at") @db.Timestamptz(3)
   lastLoginAt      DateTime?   @map("last_login_at") @db.Timestamptz(3)
   sessions         Session[]
+  passwordResets   PasswordReset[]
 
   @@map("users")
 }
@@ -88,6 +95,18 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+/// رمز استرجاع كلمة المرور بالرسائل القصيرة: تُخزَّن بصمته فقط، وصلاحيته 10 دقائق، و5 محاولات خاطئة كحد أقصى.
+model PasswordReset {
+  userId    String   @id @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String   @map("code_hash")
+  attempts  Int      @default(0)
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("password_resets")
 }
 
 /// رمز إعداد حساب المالك أول مرة (يُطبع في سجل الخادم، ويُخزَّن بصمته فقط).

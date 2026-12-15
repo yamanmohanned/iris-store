@@ -7,6 +7,7 @@ import type { Actor } from './sessions.js';
 export const PUBLIC_KEY = 'iris:public';
 export const OWNER_KEY = 'iris:owner';
 export const CAN_KEY = 'iris:can';
+export const PASSWORD_CHANGE_KEY = 'iris:password-change';
 
 export interface Requirement {
   /** يكفي تحقق أي واحدة منها */
@@ -32,3 +33,6 @@ export const CanAny = (anyOf: Requirement['anyOf']) => applyDecorators(SetMetada
 export const CurrentAdmin = createParamDecorator((_: unknown, ctx: ExecutionContext): Actor => {
   return ctx.switchToHttp().getRequest<Request & { admin: Actor }>().admin;
 });
+
+/** المسارات الوحيدة المسموحة لحساب عليه تغيير كلمة المرور (mustChangePassword). */
+export const AllowPasswordChange = () => SetMetadata(PASSWORD_CHANGE_KEY, true);

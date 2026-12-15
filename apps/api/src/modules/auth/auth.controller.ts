@@ -1,12 +1,20 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { changePasswordSchema, DomainError, loginSchema, ownerSetupSchema } from '@iris/shared';
+import {
+  changePasswordSchema,
+  changePhoneSchema,
+  DomainError,
+  forgotPasswordSchema,
+  loginSchema,
+  ownerSetupSchema,
+  resetPasswordSchema,
+} from '@iris/shared';
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { clientIp } from '../../common/client.js';
 import { RateLimitService } from '../../common/rate-limit.service.js';
 import { ApiZod, zod } from '../../common/zod.js';
-import { CurrentAdmin, Public } from './access.js';
+import { AllowPasswordChange, CurrentAdmin, Public } from './access.js';
 import { AuthService } from './auth.service.js';
 import { profileOf } from './profile.js';
 import { SessionService, type Actor } from './sessions.js';
@@ -56,7 +64,36 @@ export class AuthController {
     return { admin: null, setupRequired: await this.setup.required() };
   }
 
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'طلب رمز استرجاع كلمة المرور برسالة قصيرة (الرد واحد سواء وُجد الرقم أم لا)' })
+  @ApiZod(forgotPasswordSchema)
+  async forgot(@Body(zod(forgotPasswordSchema)) body: z.output<typeof forgotPasswordSchema>, @Req() req: Request) {
+    return this.auth.requestReset(body.phone, clientIp(req));
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'تعيين كلمة مرور جديدة بالرمز المرسل بالرسائل القصيرة' })
+  @ApiZod(resetPasswordSchema)
+  async reset(@Body(zod(resetPasswordSchema)) body: z.output<typeof resetPasswordSchema>, @Req() req: Request) {
+    await this.auth.resetPassword(body, clientIp(req));
+    return {};
+  }
+
+  @Post('phone')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'تغيير هاتف الدخول الخاص بالمدير (يتطلب كلمة المرور الحالية)' })
+  @ApiZod(changePhoneSchema)
+  async phone(@CurrentAdmin() actor: Actor, @Body(zod(changePhoneSchema)) body: z.output<typeof changePhoneSchema>) {
+    await this.auth.changePhone(actor, body);
+    return { phone: body.phone };
+  }
+
   @Post('password')
+  @AllowPasswordChange()
   @HttpCode(200)
   @ApiZod(changePasswordSchema)
   async password(@CurrentAdmin() actor: Actor, @Body(zod(changePasswordSchema)) body: z.output<typeof changePasswordSchema>) {

@@ -65,7 +65,7 @@ describe('تسجيل الدخول', () => {
   it('كلمة مرور خاطئة ← 401 برسالة عربية', async () => {
     const bad = await store.client('10.2.0.1').login(OWNER.username, 'wrong-password');
     expect(bad.status).toBe(401);
-    expect(bad.data).toEqual({ ok: false, error: 'اسم المستخدم أو كلمة المرور غير صحيحة.' });
+    expect(bad.data).toEqual({ ok: false, error: 'البريد الإلكتروني أو رقم الهاتف أو كلمة المرور غير صحيحة.' });
   });
 
   it('بلا X-Requested-With ← 403، ومن مصدر آخر ← 403', async () => {
@@ -247,12 +247,12 @@ describe('حدود المحاولات', () => {
     expect((await store.client('203.0.113.9').login('lockme', password)).status).toBe(429);
   });
 
-  it('30 دخولاً متوازياً من جهاز واحد: 8 فقط تصل إلى فحص كلمة المرور', async () => {
+  it('30 دخولاً متوازياً من جهاز واحد: 5 فقط تصل إلى فحص كلمة المرور', async () => {
     const replies = await Promise.all(
       Array.from({ length: 30 }, (_, i) => store.client('198.18.0.7').login(`race-${i}`, `Wrong-pass-${i}`)),
     );
-    expect(replies.filter((r) => r.status === 401)).toHaveLength(8);
-    expect(replies.filter((r) => r.status === 429)).toHaveLength(22);
+    expect(replies.filter((r) => r.status === 401)).toHaveLength(5);
+    expect(replies.filter((r) => r.status === 429)).toHaveLength(25);
   });
 
   it('30 دخولاً متوازياً على حساب واحد من أجهزة مختلفة: 20 فقط تُفحص', async () => {

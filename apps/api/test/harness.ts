@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { inject } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import { SmsService } from '../src/modules/sms/sms.service.js';
 import { INSTAGRAM_FETCH } from '../src/modules/instagram/instagram.service.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -96,6 +97,8 @@ export interface Store {
   base: string;
   db: Db;
   uploadDir: string;
+  /** الرسائل القصيرة التي «أُرسلت» (مزوّد وهمي) */
+  sms: Array<{ to: string; text: string }>;
   client(ip?: string): Client;
   /** ينشئ حساب المالك برمز الإعداد ويعيد عميلاً مسجلاً. */
   owner(): Promise<Client>;
@@ -135,6 +138,14 @@ export async function startStore(options: { env?: Record<string, string>; instag
 
   const builder = Test.createTestingModule({ imports: [AppModule] });
   if (options.instagram) builder.overrideProvider(INSTAGRAM_FETCH).useValue(options.instagram);
+  const sms: Array<{ to: string; text: string }> = [];
+  builder.overrideProvider(SmsService).useValue({
+    configured: true,
+    send: (to: string, text: string) => {
+      sms.push({ to, text });
+      return Promise.resolve(true);
+    },
+  });
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false, logger: false });
   configureApp(app);
@@ -146,6 +157,7 @@ export async function startStore(options: { env?: Record<string, string>; instag
     base,
     db,
     uploadDir,
+    sms,
     client: (ip) => new Client(base, ip),
     async owner() {
       const client = new Client(base, '10.9.9.9');

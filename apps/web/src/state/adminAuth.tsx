@@ -33,11 +33,13 @@ interface AdminAuthContextValue {
   /** هل يملك الحساب الحالي هذا المستوى من الصلاحية؟ (التعديل يتضمن العرض) */
   can: (section: Section, level?: Exclude<Access, 'none'>) => boolean;
   /** تسجيل الدخول على الخادم (جلسة بملف تعريف ارتباط HttpOnly). يرمي خطأ برسالة عربية عند الفشل. */
-  signIn: (username: string, password: string) => Promise<void>;
+  signIn: (identifier: string, password: string) => Promise<void>;
   setupOwner: (input: OwnerSetup) => Promise<void>;
   signOut: () => Promise<void>;
   /** تغيير كلمة مرور الحساب الحالي. */
   changePassword: (current: string, next: string) => Promise<void>;
+  /** تغيير هاتف الدخول الخاص بالمدير (يتطلب كلمة المرور الحالية). */
+  changePhone: (current: string, phone: string) => Promise<void>;
   /** يعيد قراءة الحساب من الخادم (بعد تغيير صلاحيات أو إعادة ضبط). */
   refresh: () => Promise<void>;
 }
@@ -65,8 +67,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signIn = useCallback(
-    async (username: string, password: string) => {
-      begin((await api<{ admin: AdminProfile }>('auth/login', { method: 'POST', body: { username, password } })).admin);
+    async (identifier: string, password: string) => {
+      begin((await api<{ admin: AdminProfile }>('auth/login', { method: 'POST', body: { identifier, password } })).admin);
     },
     [begin],
   );
@@ -87,9 +89,22 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     }
   }, [queryClient]);
 
-  const changePassword = useCallback(async (current: string, next: string) => {
-    await api('auth/password', { method: 'POST', body: { current, next } });
-  }, []);
+  const changePassword = useCallback(
+    async (current: string, next: string) => {
+      await api('auth/password', { method: 'POST', body: { current, next } });
+      // يرفع قيد التغيير الإجباري من الجلسة المحفوظة
+      await queryClient.invalidateQueries({ queryKey: ADMIN_KEYS.session });
+    },
+    [queryClient],
+  );
+
+  const changePhone = useCallback(
+    async (current: string, phone: string) => {
+      await api('auth/phone', { method: 'POST', body: { current, phone } });
+      await queryClient.invalidateQueries({ queryKey: ADMIN_KEYS.session });
+    },
+    [queryClient],
+  );
 
   const admin = session.data?.admin ?? null;
   const stage: Stage = session.isPending ? 'checking' : admin ? 'in' : 'out';
@@ -106,9 +121,10 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       setupOwner,
       signOut,
       changePassword,
+      changePhone,
       refresh,
     }),
-    [admin, stage, setupRequired, signIn, setupOwner, signOut, changePassword, refresh],
+    [admin, stage, setupRequired, signIn, setupOwner, signOut, changePassword, changePhone, refresh],
   );
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;
 }
