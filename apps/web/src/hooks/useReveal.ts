@@ -51,7 +51,7 @@ export function useRevealOnScroll(): void {
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     document.addEventListener('visibilitychange', schedule);
-    const late = window.setTimeout(sweep, 1200);
+    const late = window.setTimeout(sweep, 500);
 
     const watched = new WeakSet<Element>();
     const scan = () => {
