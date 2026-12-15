@@ -30,6 +30,7 @@ export function MiniCartDrawer() {
       aria-modal="true"
       aria-label="حقيبة المقتنيات"
       aria-hidden={!drawerOpen}
+      inert={!drawerOpen}
       className={cn('fixed inset-0 z-1000', drawerOpen ? 'pointer-events-auto' : 'pointer-events-none')}
     >
       <div

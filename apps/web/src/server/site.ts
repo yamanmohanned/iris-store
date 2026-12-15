@@ -15,7 +15,7 @@ export async function seoFor(pathname: string): Promise<Seo> {
 
 export async function pageMetadata(pathname: string): Promise<Metadata> {
   const seo = await seoFor(pathname);
-  const index = !seo.noindex && !!siteUrl();
+  const index = !seo.noindex && !!siteUrl() && process.env.SITE_NOINDEX !== 'true';
   const url = absoluteUrl(origin(), seo.path);
   const image = absoluteUrl(origin(), seo.image);
   return {
