@@ -25,7 +25,8 @@ describe('ProductCard', () => {
   it('shows name, current and old price with the discount badge, and links to the product page', () => {
     renderCard('p1');
     expect(screen.getByRole('link', { name: 'p1' }).getAttribute('href')).toBe('/products/p1');
-    expect(screen.getByText('-17%')).toBeTruthy();
+    expect(screen.getByText('17%')).toBeTruthy();
+    expect(screen.getByText(/^خصم/)).toBeTruthy();
     expect(screen.getByText(/10[,٬.]?000/)).toBeTruthy();
   });
 

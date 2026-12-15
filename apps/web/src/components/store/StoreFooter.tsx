@@ -15,6 +15,8 @@ const SERVICE_LINKS = [
   { to: '/policies/size-guide', label: 'دليل المقاسات' },
   { to: '/policies/care', label: 'العناية بالإكسسوارات' },
   { to: '/policies/authenticity', label: 'الخامات والجودة' },
+  { to: '/policies/terms', label: 'الشروط والأحكام' },
+  { to: '/policies/privacy', label: 'سياسة الخصوصية' },
 ];
 
 export function StoreFooter() {
@@ -147,7 +149,7 @@ export function StoreFooter() {
               استبدال خلال 7 أيام
             </span>
           </div>
-          <p suppressHydrationWarning className="font-body-sm text-body-sm">
+          <p suppressHydrationWarning className="font-body-sm text-body-sm sm:pb-16">
             © {new Date().getFullYear()} آيريس ستور. جميع الحقوق محفوظة.
           </p>
         </div>

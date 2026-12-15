@@ -37,8 +37,8 @@ export default function CartMobile() {
   };
 
   const checkoutBar = (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40">
-      <div className="pointer-events-auto mx-auto flex max-w-[440px] items-center gap-3 rounded-2xl bg-wine-night px-4 py-3 text-ivory-canvas shadow-[0_12px_32px_rgba(42,3,13,0.3)]">
+    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-40">
+      <div className="pointer-events-auto mx-auto flex max-w-[440px] items-center gap-3 rounded-2xl bg-wine-night px-3 py-2 text-ivory-canvas shadow-[0_12px_32px_rgba(42,3,13,0.3)]">
         <div className="flex min-w-0 flex-col leading-tight">
           <span className="font-label-sm text-label-sm text-rose-mist/80">الإجمالي</span>
           <span className="font-headline-sm text-[1.25rem] font-bold text-champagne-gold tabular-nums">
@@ -48,7 +48,7 @@ export default function CartMobile() {
         {canCheckout ? (
           <Link
             href="/checkout"
-            className="mr-auto flex h-11 items-center gap-2 rounded-xl bg-champagne-gold px-5 font-label-lg text-label-lg font-bold text-wine-night transition-transform active:scale-[0.98]"
+            className="mr-auto flex h-10 items-center gap-2 rounded-xl bg-champagne-gold px-4 font-label-lg text-label-lg font-bold text-wine-night transition-transform active:scale-[0.98]"
           >
             إتمام الطلب
             <Icon name="arrow_back" className="text-[20px]" />
@@ -63,7 +63,7 @@ export default function CartMobile() {
   );
 
   return (
-    <MobilePage title="السلة" tab="cart" footer={checkoutBar} className="pb-48">
+    <MobilePage title="السلة" tab="cart" footer={checkoutBar} className="pb-40">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="font-headline-md text-headline-md font-semibold text-deep-oxblood">
           سلتكِ <span className="font-label-lg text-label-lg font-medium text-muted-rosewood">({piecesCount(cart.count || 0)})</span>
@@ -255,9 +255,10 @@ function CartLineCard({ item }: { item: CartItem }) {
                 type="button"
                 aria-label="إنقاص الكمية"
                 onClick={() => cart.setQty(item.key, item.qty - 1)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-imperial-burgundy active:bg-blush-surface"
+                disabled={item.qty <= 1}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-imperial-burgundy active:bg-blush-surface disabled:opacity-40"
               >
-                <Icon name={item.qty <= 1 ? 'delete' : 'remove'} className="text-[18px]" />
+                <Icon name="remove" className="text-[18px]" />
               </button>
             </div>
           </div>

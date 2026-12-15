@@ -200,7 +200,8 @@ export default function CartPage() {
                                       type="button"
                                       aria-label="إنقاص الكمية"
                                       onClick={() => cart.setQty(item.key, item.qty - 1)}
-                                      className="flex h-8 w-8 items-center justify-center rounded-lg text-deep-oxblood transition-all hover:bg-blush-surface hover:text-imperial-burgundy active:translate-y-px"
+                                      disabled={item.qty <= 1}
+                                      className="flex h-8 w-8 items-center justify-center rounded-lg text-deep-oxblood disabled:opacity-40 transition-all hover:bg-blush-surface hover:text-imperial-burgundy active:translate-y-px"
                                     >
                                       <Icon name="remove" className="text-[16px]" />
                                     </button>

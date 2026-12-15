@@ -472,7 +472,7 @@ function TermsBox({ error, onChange }: { error?: string; onChange: (next: boolea
             سياسة الشحن والاستبدال
           </Link>{' '}
           و
-          <Link href="/terms" className="font-medium text-imperial-burgundy underline decoration-royal-gold underline-offset-4">
+          <Link href="/policies/terms" className="font-medium text-imperial-burgundy underline decoration-royal-gold underline-offset-4">
             الشروط والأحكام
           </Link>
           .
