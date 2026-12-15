@@ -58,7 +58,6 @@ export function ProductView({ product: p }: { product: Product }) {
   const [size, setSize] = useState(defaultSizeFor(p));
   const [qty, setQty] = useState(1);
   const [city, setCity] = useState(0);
-  const [copied, setCopied] = useState(false);
   const ctaRef = useRef<HTMLButtonElement>(null);
   const [stuck, setStuck] = useState(false);
 
@@ -99,12 +98,6 @@ export function ProductView({ product: p }: { product: Product }) {
     cart.add(p.id, qty, { metal, size });
     toast.show('أُضيفت القطعة إلى السلة الملكية', 'shopping_bag');
     cart.openDrawer();
-  };
-
-  const copySku = () => {
-    void navigator.clipboard?.writeText(p.sku).catch(() => undefined);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
   };
 
   const waChosen = [metal && `اللون: ${metal}`, size && `المقاس: ${size}`].filter(Boolean).join('، ');
@@ -351,15 +344,6 @@ export function ProductView({ product: p }: { product: Product }) {
                   <div className="font-mono text-body-sm">
                     رقم القطعة: <span className="font-semibold text-warm-ink">{p.sku}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={copySku}
-                    className="flex items-center gap-1 rounded-sm px-2 py-1 font-label-sm text-label-sm text-royal-gold transition-colors hover:bg-blush-surface hover:text-antique-gold"
-                    title="نسخ رمز القطعة"
-                  >
-                    <Icon name={copied ? 'check' : 'content_copy'} className="text-[15px]" />{' '}
-                    <span>{copied ? 'تم النسخ' : 'نسخ الرمز'}</span>
-                  </button>
                 </div>
               </div>
 
