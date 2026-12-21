@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@iris/shared": "workspace:*",
-    "@tanstack/react-query": "^5.108.7",
-    "next": "^16.5.1",
+    "@tanstack/react-query": "^5.108.9",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1"
@@ -26,7 +26,7 @@
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/react": "^16.3.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^27.0.0",
     "tailwindcss": "^4.3.5",
