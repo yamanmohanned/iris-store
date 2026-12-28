@@ -2,7 +2,7 @@
 # Next.js storefront and admin panel (standalone server). Build context: the repository root.
 #   docker build -f infrastructure/docker/web.Dockerfile -t iris-web .
 # Node.js 26 LTS, pinned by digest; written out so that linters and Dependabot can read it
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS base
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS base
 ENV PNPM_HOME=/pnpm CI=true NEXT_TELEMETRY_DISABLED=1 npm_config_store_dir=/pnpm/store
 ENV PATH=$PNPM_HOME:$PATH
 ARG PNPM_VERSION=12.29.0
@@ -21,7 +21,7 @@ COPY packages/shared packages/shared
 COPY apps/web apps/web
 RUN pnpm --filter @iris/shared run build:lib && pnpm --filter @iris/web run build
 
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS runtime
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \

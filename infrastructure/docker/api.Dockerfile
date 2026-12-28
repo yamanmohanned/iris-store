@@ -3,7 +3,7 @@
 #   docker build -f infrastructure/docker/api.Dockerfile -t iris-api .
 # Node.js 26 "Lithium" is the current Active LTS line; the digest pins the exact image (Dependabot proposes updates).
 # The image is written out in every FROM line (not through a variable) so that linters and Dependabot can read it.
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS base
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS base
 ENV PNPM_HOME=/pnpm CI=true npm_config_store_dir=/pnpm/store
 ENV PATH=$PNPM_HOME:$PATH
 # Node.js 25+ no longer ships Corepack, so pnpm is installed explicitly (keep in step with "packageManager" in package.json)
@@ -35,7 +35,7 @@ RUN pnpm run db:generate \
 FROM manifests AS prod-deps
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --prod --filter "@iris/api..." --filter .
 
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS runtime
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
 ENV NODE_ENV=production \
     API_PORT=4000 \
     UPLOAD_DIR=/data/uploads
